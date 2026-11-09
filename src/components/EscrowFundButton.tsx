@@ -47,6 +47,9 @@ export const EscrowFundButton = ({ escrowId, amount, onFunded, autoStart }: Prop
   const contract = useContractAction();
   const publicClient = usePublicClient({ chainId: MONAST_ESCROW_CHAIN_ID });
   const [onchainListing, setOnchainListing] = useState<string | null>(null);
+  // Exact price the contract will pull (read from getListing), so the USDC
+  // approval always matches what fundEscrow transfers.
+  const [contractPriceMicros, setContractPriceMicros] = useState<bigint | null>(null);
   const [settlementResolved, setSettlementResolved] = useState(false);
   const [settlementError, setSettlementError] = useState<string | null>(null);
   const busy = isPending || mining || verifying || circlePaying || contract.busy;
@@ -77,6 +80,7 @@ export const EscrowFundButton = ({ escrowId, amount, onFunded, autoStart }: Prop
         if (cancelled) return;
         const blocker = contractFundingBlocker(listing, toUsdcUnits(Number(esc.amount_usdc)));
         if (blocker) setSettlementError(blocker);
+        else setContractPriceMicros(BigInt(listing.priceUsdc));
       }
       setOnchainListing(ad?.onchain_listing_id ?? null);
       setSettlementResolved(true);
@@ -121,10 +125,11 @@ export const EscrowFundButton = ({ escrowId, amount, onFunded, autoStart }: Prop
     try {
       if (!settlementResolved || settlementError) throw new Error(settlementError ?? "Loading escrow payment details…");
       if (onchainListing) {
+        if (!contractPriceMicros) throw new Error("Could not read this listing from the escrow contract. Reload before paying.");
         await contract.run({
           functionName: "fundEscrow",
           args: [onchainListing],
-          approveMicros: toUsdcUnits(amount),
+          approveMicros: contractPriceMicros,
           sync: { escrow_id: escrowId },
         });
         toast.success("Funds locked in the Monast escrow contract");

@@ -87,6 +87,8 @@ Deno.serve(async (req) => {
       const { data: seller } = await admin.from("profiles").select("circle_wallet_address, wallet_address").eq("id", ad.seller_id).maybeSingle();
       if (![seller?.wallet_address, seller?.circle_wallet_address].some((a) => a && lower(a) === lower(listing.seller))) return json({ error: "The listing seller’s wallet does not match the contract." }, 409);
       approval = toBaseUnits(escrow.amount_usdc);
+      // getListing status 0 = Active; anything else (sold out/cancelled) cannot be funded.
+      if (Number(listing.status) !== 0) return json({ error: "This listing is no longer open in the escrow contract." }, 409);
       if (BigInt(listing.priceUsdc) !== approval || BigInt(listing.remaining) < 1n) return json({ error: "Contract escrow requires the current listed price. Ask the seller to publish the agreed price first." }, 409);
       args = [ad.onchain_listing_id];
     } else {
