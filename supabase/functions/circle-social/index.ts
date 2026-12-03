@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
     // ---- 3. Finish social login: wallet + Supabase session -----------------
     if (action === "complete") {
       const userToken = String(payload?.userToken ?? "");
-      const rawEmail = String(payload?.email ?? "").trim().toLowerCase();
+      let rawEmail = String(payload?.email ?? "").trim().toLowerCase();
       // Circle's Social Login refresh token (14-day life). Persisted so paying
       // later can mint a fresh userToken without another Google round-trip.
       const refreshToken = payload?.refreshToken ? String(payload.refreshToken) : null;
@@ -199,6 +199,20 @@ Deno.serve(async (req) => {
 
       const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
 
+      // Bind the account to the Circle identity, never to the request email
+      // (Circle does not attest it). A returning Circle user always lands on
+      // the account that already owns their Circle user id.
+      const { data: bound } = await admin
+        .from("profiles")
+        .select("id")
+        .eq("circle_user_id", circleUserId)
+        .maybeSingle();
+      if (bound) {
+        const { data: boundUser, error: boundErr } = await admin.auth.admin.getUserById(bound.id);
+        if (boundErr || !boundUser?.user?.email) return json({ error: "Could not start the session" }, 500);
+        rawEmail = boundUser.user.email.toLowerCase();
+      }
+
       // Link (or create) the Supabase user for this Google email and mint a
       // one-time token the client swaps for a session.
       const { data: link, error: linkErr } = await admin.auth.admin.generateLink({
@@ -209,6 +223,23 @@ Deno.serve(async (req) => {
         return json({ error: linkErr?.message ?? "Could not start the session" }, 500);
       }
       const authUserId = link.user.id;
+      if (bound) {
+        if (authUserId !== bound.id) return json({ error: "Could not start the session" }, 500);
+      } else {
+        // A first-time Circle identity may only create a brand-new account;
+        // it can never adopt an existing account for the supplied email.
+        const createdMs = Date.parse(String(link.user.created_at ?? ""));
+        const isNew = !link.user.last_sign_in_at && Number.isFinite(createdMs) &&
+          Date.now() - createdMs < 2 * 60_000;
+        const { data: existing } = await admin
+          .from("profiles").select("circle_user_id").eq("id", authUserId).maybeSingle();
+        if (!isNew || existing?.circle_user_id) {
+          return json(
+            { error: "This email is already linked to another account", code: "circle_identity_conflict" },
+            409,
+          );
+        }
+      }
       const tokenHash = (link.properties as { hashed_token?: string } | null)?.hashed_token;
       if (!tokenHash) return json({ error: "Could not start the session" }, 500);
 
@@ -234,29 +265,10 @@ Deno.serve(async (req) => {
         .maybeSingle();
 
       if (profile?.circle_user_id && profile.circle_user_id !== circleUserId) {
-        // A legacy record from the old email/OTP path may exist but never have
-        // been completed (no wallet, no PIN). Such a record is stale and the
-        // social identity may adopt it. A record that actually owns a wallet is
-        // a real conflict and is still refused.
-        const legacy = await circle(`/wallets?userId=${profile.circle_user_id}`, {
-          method: "GET",
-        }).catch(() => null);
-        const legacyWallets = legacy?.data?.wallets ?? [];
-
-        if (legacyWallets.length > 0) {
-          return json(
-            {
-              error: "This email is already linked to another wallet",
-              code: "circle_identity_conflict",
-            },
-            409,
-          );
-        }
-
-        await admin
-          .from("profiles")
-          .update({ circle_user_id: circleUserId })
-          .eq("id", authUserId);
+        return json(
+          { error: "This email is already linked to another wallet", code: "circle_identity_conflict" },
+          409,
+        );
       }
 
       if (!profile) {

@@ -137,7 +137,7 @@ export const AgentKeyIssuer = () => {
             id="agent-spend"
             type="number"
             min="0"
-            max="1000000"
+            max="100"
             value={maxSpend}
             onChange={(e) => setMaxSpend(e.target.value)}
             placeholder="100"

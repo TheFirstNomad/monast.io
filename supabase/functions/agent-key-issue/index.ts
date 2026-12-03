@@ -24,10 +24,13 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
   const displayName = String(body?.display_name ?? "").trim();
   const walletAddress = String(body?.wallet_address ?? "").trim();
-  const maxSpend = Number(body?.max_spend_usdc_per_day ?? 100);
+  // Server-owned ceiling: callers may lower their agent's daily cap, never raise
+  // it above the platform limit.
+  const MAX_AGENT_DAILY_SPEND = 100;
+  const maxSpend = Number(body?.max_spend_usdc_per_day ?? MAX_AGENT_DAILY_SPEND);
   if (!displayName || displayName.length > 80) return json({ error: "display_name required (≤80 chars)" }, 400);
   if (!walletAddress) return json({ error: "wallet_address required" }, 400);
-  if (!Number.isFinite(maxSpend) || maxSpend < 0 || maxSpend > 1_000_000) return json({ error: "invalid spend cap" }, 400);
+  if (!Number.isFinite(maxSpend) || maxSpend < 0 || maxSpend > MAX_AGENT_DAILY_SPEND) return json({ error: `spend cap must be between 0 and ${MAX_AGENT_DAILY_SPEND} USDC per day` }, 400);
 
   const { key, prefix } = generateApiKey();
   const hash = await sha256Hex(key);

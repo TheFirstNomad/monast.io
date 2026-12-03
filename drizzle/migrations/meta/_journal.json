@@ -71,6 +71,13 @@
       "when": 1792671208055,
       "tag": "0009_lock_contract_listing_price",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796324643426,
+      "tag": "0010_tighten_offers_pro_agents",
+      "breakpoints": true
     }
   ]
 }

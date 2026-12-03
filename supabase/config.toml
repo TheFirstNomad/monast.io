@@ -45,3 +45,6 @@ verify_jwt = false
 
 [functions.admin-roles]
 verify_jwt = false
+
+[functions.pro-activate]
+verify_jwt = false

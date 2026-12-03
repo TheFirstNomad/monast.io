@@ -4,7 +4,7 @@
 import { statusFromError } from "../_shared/http-error.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
-import { verifyAdmin } from "../_shared/admin-auth.ts";
+import { verifyAdmin, OWNER_WALLET } from "../_shared/admin-auth.ts";
 import { getTreasury } from "../_shared/treasury.ts";
 import { treasuryTransfer, walletBalance } from "../_shared/circle-dev.ts";
 import { writeLedger } from "../_shared/ledger.ts";
@@ -42,6 +42,16 @@ Deno.serve(async (req) => {
 
     if (!/^0x[0-9a-fA-F]{40}$/.test(to)) return json({ error: "destination_address is not a valid address" }, 400);
     if (!Number.isFinite(amount) || amount <= 0) return json({ error: "amount_usdc must be positive" }, 400);
+    // Revenue may only leave to the owner wallet or an address pre-approved in
+    // server configuration - never to an arbitrary request-supplied address.
+    const allowed = new Set([
+      OWNER_WALLET,
+      ...(Deno.env.get("TREASURY_WITHDRAW_DESTINATIONS") ?? "")
+        .split(",").map((a) => a.trim().toLowerCase()).filter((a) => /^0x[0-9a-f]{40}$/.test(a)),
+    ]);
+    if (!allowed.has(to.toLowerCase())) {
+      return json({ error: "Withdrawals can only go to the owner wallet or a pre-approved address" }, 403);
+    }
     if (!Number.isInteger(chainId) || chainId <= 0) return json({ error: "chain_id invalid" }, 400);
 
     const revenue = await getTreasury(admin, "revenue", chainId);

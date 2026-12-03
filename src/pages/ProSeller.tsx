@@ -72,16 +72,15 @@ const ProSeller = () => {
   useEffect(() => {
     if (!txConfirmed || !pendingHash || !user) return;
     setActivating(true);
-    const expiresAt = new Date(Date.now() + PRO_DURATION_DAYS * 86_400_000).toISOString();
-    supabase.from("pro_subscriptions")
-      .insert({ user_id: user.id, amount_usdc: PRO_PRICE_USDC, expires_at: expiresAt, tx_hash: pendingHash })
-      .then(({ error }) => {
+    supabase.functions
+      .invoke("pro-activate", { body: { tx_hash: pendingHash, from_address: address, chain_id: ARC_CHAIN_ID } })
+      .then(({ data, error }) => {
         setActivating(false);
-        if (error) { toast.error("Payment confirmed but activation failed. Contact support with your tx hash."); return; }
+        if (error || !data?.subscription) { toast.error("Payment confirmed but activation failed. Contact support with your tx hash."); return; }
         toast.success("Pro Seller activated! Your badge is live.");
-        setActiveSub({ id: "new", expires_at: expiresAt, status: "active" });
+        setActiveSub(data.subscription as Subscription);
       });
-  }, [txConfirmed, pendingHash, user]);
+  }, [txConfirmed, pendingHash, user, address]);
 
   const handleSubscribe = async () => {
     if (!user) { toast.error("Sign in to subscribe"); return; }

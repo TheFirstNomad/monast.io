@@ -56,6 +56,8 @@ Deno.serve(async (req) => {
     .from("ads").select("id, seller_id, price_usdc, status").eq("id", adId).maybeSingle();
   if (adErr) return json({ error: adErr.message }, statusFromError(new Error(adErr.message)));
   if (!ad) return json({ error: "Ad not found" }, 404);
+  if (ad.status !== "active") return json({ error: "This listing is not available for purchase" }, 409);
+  if (ad.seller_id === buyerId) return json({ error: "You cannot buy your own listing" }, 400);
 
   // Determine expected amount: accepted offer for buyer OR ad price.
   let expectedAmount = Number(ad.price_usdc);
@@ -71,13 +73,15 @@ Deno.serve(async (req) => {
 
   const { data: buyerProfile } = await admin.from("profiles")
     .select("wallet_address").eq("id", buyerId).maybeSingle();
+  // The payment must provably come from the caller's own wallet.
+  if (!buyerProfile?.wallet_address) return json({ error: "Link your wallet before recording a payment" }, 400);
 
   // On-chain verification.
   const check = await verifyUsdcTransfer({
     chainId, txHash,
     expectedTo: sellerWallet,
     expectedAmountUsdc: expectedAmount,
-    expectedFrom: buyerProfile?.wallet_address ?? undefined,
+    expectedFrom: buyerProfile.wallet_address,
   });
   if (!check.ok) return json({ error: `payment verification failed: ${check.error}` }, 400);
 
@@ -94,7 +98,9 @@ Deno.serve(async (req) => {
     return json({ error: insErr.message }, 500);
   }
 
-  await admin.from("ads").update({ status: "sold", sold_at: new Date().toISOString() }).eq("id", adId);
+  // Atomic: only an ad that is still active becomes sold.
+  await admin.from("ads").update({ status: "sold", sold_at: new Date().toISOString() })
+    .eq("id", adId).eq("status", "active");
 
   return json({ ok: true, payment: inserted });
 });
