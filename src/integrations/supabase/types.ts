@@ -20,6 +20,7 @@ export type Database = {
           signature: string
           used_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_address: string
           signature: string
@@ -34,7 +35,7 @@ export type Database = {
       }
       ads: {
         Row: {
-          attributes: Json
+          attributes: NonNullable<Json>
           category: string
           condition: string | null
           created_at: string
@@ -58,8 +59,9 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          attributes?: Json
+          attributes?: NonNullable<Json>
           category: string
           condition?: string | null
           created_at?: string
@@ -84,7 +86,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          attributes?: Json
+          attributes?: NonNullable<Json>
           category?: string
           condition?: string | null
           created_at?: string
@@ -128,6 +130,7 @@ export type Database = {
           method: string
           status_code: number
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           created_at?: string
@@ -163,6 +166,7 @@ export type Database = {
           endpoint: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           bucket_key: string
           created_at?: string
@@ -192,6 +196,7 @@ export type Database = {
           updated_at: string
           wallet_address: string
         }
+        ComputedFields: never
         Insert: {
           api_key_hash: string
           api_key_prefix: string
@@ -237,6 +242,7 @@ export type Database = {
           user_id: string
           wallet_id: string
         }
+        ComputedFields: never
         Insert: {
           call_data: string
           challenge_id?: string | null
@@ -276,6 +282,7 @@ export type Database = {
           user_token: string | null
           user_token_expires_at: string | null
         }
+        ComputedFields: never
         Insert: {
           device_id?: string | null
           refresh_token: string
@@ -310,7 +317,7 @@ export type Database = {
           deposit_tx_hash: string | null
           funded_at: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           offer_id: string | null
           onchain_escrow_id: string | null
           payout_circle_tx_id: string | null
@@ -325,9 +332,10 @@ export type Database = {
           seller_net_usdc: number | null
           settlement: string
           status: string
-          tx_hashes: Json
+          tx_hashes: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ad_id: string
           amount_usdc: number
@@ -343,7 +351,7 @@ export type Database = {
           deposit_tx_hash?: string | null
           funded_at?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           offer_id?: string | null
           onchain_escrow_id?: string | null
           payout_circle_tx_id?: string | null
@@ -358,7 +366,7 @@ export type Database = {
           seller_net_usdc?: number | null
           settlement?: string
           status?: string
-          tx_hashes?: Json
+          tx_hashes?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -376,7 +384,7 @@ export type Database = {
           deposit_tx_hash?: string | null
           funded_at?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           offer_id?: string | null
           onchain_escrow_id?: string | null
           payout_circle_tx_id?: string | null
@@ -391,7 +399,7 @@ export type Database = {
           seller_net_usdc?: number | null
           settlement?: string
           status?: string
-          tx_hashes?: Json
+          tx_hashes?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: [
@@ -418,6 +426,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ad_id: string
           created_at?: string
@@ -447,6 +456,7 @@ export type Database = {
           updated_at: string
           value: number
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           key: string
@@ -467,6 +477,7 @@ export type Database = {
           key: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           key: string
@@ -497,6 +508,7 @@ export type Database = {
           tx_hash: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ad_id?: string | null
           amount_usdc: number
@@ -558,6 +570,7 @@ export type Database = {
           recipient_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           ad_id?: string | null
           content: string
@@ -611,6 +624,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -643,6 +657,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ad_id: string
           amount_usdc: number
@@ -689,6 +704,7 @@ export type Database = {
           seller_id: string
           tx_hash: string
         }
+        ComputedFields: never
         Insert: {
           ad_id: string
           amount_usdc: number
@@ -724,6 +740,7 @@ export type Database = {
           resolved: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_usdc?: number | null
           circle_transaction_id?: string | null
@@ -768,6 +785,7 @@ export type Database = {
           tx_hash: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_usdc: number
           expires_at: string
@@ -805,6 +823,7 @@ export type Database = {
           verified: boolean
           wallet_address: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -854,6 +873,7 @@ export type Database = {
           tx_hash: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           ad_id: string
           chain_id?: number | null
@@ -901,6 +921,7 @@ export type Database = {
           referrer_id: string
           reward_usdc: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credited?: boolean
@@ -934,6 +955,7 @@ export type Database = {
           target_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           details?: string | null
@@ -974,6 +996,7 @@ export type Database = {
           rating: number
           seller_id: string
         }
+        ComputedFields: never
         Insert: {
           ad_id: string
           buyer_id: string
@@ -1001,6 +1024,7 @@ export type Database = {
           nonce: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -1028,6 +1052,7 @@ export type Database = {
           purpose: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           chain_id: number
@@ -1067,6 +1092,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_usdc: number
           chain_id: number
@@ -1100,6 +1126,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           granted_at?: string
           id?: string
@@ -1128,6 +1155,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           chain_id?: number | null
@@ -1201,8 +1229,14 @@ export type Database = {
         Args: { _agent_id: string; _delta: number }
         Returns: number
       }
-      cleanup_admin_sig_nonces: { Args: never; Returns: undefined }
-      cleanup_agent_rate_limits: { Args: never; Returns: undefined }
+      cleanup_admin_sig_nonces: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      cleanup_agent_rate_limits: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1210,10 +1244,13 @@ export type Database = {
         }
         Returns: boolean
       }
-      my_circle_user_id: { Args: never; Returns: string }
+      my_circle_user_id: { Args: Record<PropertyKey, never>; Returns: string }
       owner_delete_ad: { Args: { _ad_id: string }; Returns: string }
       profile_is_visible: { Args: { _profile_id: string }; Returns: boolean }
-      run_escrow_maintenance: { Args: never; Returns: undefined }
+      run_escrow_maintenance: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       agent_kind: "delegated" | "standalone"
