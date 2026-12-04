@@ -134,8 +134,8 @@ export const SignInChoice = ({ onDone }: { onDone?: () => void }) => {
           // Wait for the backend to see and persist it before declaring the
           // first-time onboarding complete.
           let walletReady = false;
-          for (let attempt = 0; attempt < 5; attempt += 1) {
-            if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 800));
+          for (let attempt = 0; attempt < 12; attempt += 1) {
+            if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
             const { data: syncData, error: syncErr } = await supabase.functions.invoke(
               "circle-social",
               { body: { action: "syncWallet", userToken: result.userToken } },
@@ -146,7 +146,12 @@ export const SignInChoice = ({ onDone }: { onDone?: () => void }) => {
             }
           }
           if (!walletReady) {
-            throw new Error("Your Arc wallet was created but could not be synced. Please try again.");
+            // The session already exists, so do not report a failed sign-in. The
+            // account page re-reads the wallet from Circle and saves it.
+            toast({
+              title: "Wallet still being created",
+              description: "Your Arc wallet will appear in your account in a moment. You can keep browsing.",
+            });
           }
         }
 

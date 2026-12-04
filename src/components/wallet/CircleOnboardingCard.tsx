@@ -18,11 +18,39 @@ interface Props {
  * address sees nothing here - never the legacy PIN setup dialog.
  */
 export const CircleOnboardingCard = ({ reason, className = "", showWhenReady = false }: Props) => {
-  const { checking, needsSetup, address, selfCustody } = useCircleWallet();
+  const { checking, needsSetup, address, selfCustody, lookupFailed, refresh } = useCircleWallet();
   const [open, setOpen] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   // Nothing to show for self-custody users or wallets that already exist.
   if (selfCustody) return null;
+
+  // We could not read the wallet. That is not the same as having no wallet, so
+  // never send the person through setup: offer a retry instead.
+  if (lookupFailed && !checking) {
+    return (
+      <div className={`bg-card border border-border rounded-xl p-5 flex items-center gap-3 ${className}`}>
+        <div className="w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <Wallet className="w-4 h-4" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-foreground">We could not check your wallet</p>
+          <p className="text-xs text-muted-foreground">Your wallet is not affected. Check your connection and try again.</p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={retrying}
+          onClick={async () => {
+            setRetrying(true);
+            try { await refresh(); } finally { setRetrying(false); }
+          }}
+        >
+          {retrying ? <Loader2 className="w-4 h-4 animate-spin" /> : "Try again"}
+        </Button>
+      </div>
+    );
+  }
 
   if (checking) {
     if (!showWhenReady) return null;
@@ -74,9 +102,24 @@ export const CircleOnboardingCard = ({ reason, className = "", showWhenReady = f
         <Button onClick={() => setOpen(true)} className="w-full font-semibold">
           Set up my wallet
         </Button>
+        <p className="text-[11px] text-muted-foreground text-center">
+          Already signed in with Google before? Sign out and sign in with Google again to reconnect your existing wallet.
+        </p>
       </div>
 
-      <WalletSetupDialog open={open} onOpenChange={setOpen} onComplete={() => setOpen(false)} />
+      <WalletSetupDialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          // Re-read the wallet whenever the dialog closes so a finished setup
+          // clears this card without a page reload.
+          if (!next) void refresh();
+        }}
+        onComplete={() => {
+          setOpen(false);
+          void refresh();
+        }}
+      />
     </>
   );
 };

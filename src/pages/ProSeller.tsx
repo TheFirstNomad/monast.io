@@ -64,8 +64,8 @@ const ProSeller = () => {
   // Detect Circle wallet
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("circle_wallet_id").eq("id", user.id).maybeSingle()
-      .then(({ data }) => setCircleWallet(Boolean(data?.circle_wallet_id)));
+    supabase.from("profiles").select("circle_wallet_address").eq("id", user.id).maybeSingle()
+      .then(({ data }) => setCircleWallet(Boolean(data?.circle_wallet_address)));
   }, [user]);
 
   // Activate subscription after payment confirmed
