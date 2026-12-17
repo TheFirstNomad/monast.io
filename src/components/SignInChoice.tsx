@@ -8,10 +8,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import {
   getLastDeviceId,
+  hasPendingGoogleLogin,
   initGoogleSocialLogin,
   runCircleChallenge,
   startGoogleSocialLogin,
 } from "@/lib/circle/client";
+import { parseSignInMethod, signInPaths } from "@/lib/signInPaths";
+import { useAppKitState } from "@reown/appkit/react";
 import { toast } from "@/hooks/use-toast";
 
 /**
@@ -41,8 +44,13 @@ const readFunctionError = async (err: unknown): Promise<string> => {
 export const SignInChoice = ({ onDone }: { onDone?: () => void }) => {
   const { connect, connecting, address } = useWallet();
   const { user } = useAuth();
-  const [searchParams] = useSearchParams();
-  const requestedMethod = searchParams.get("method");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedMethod = parseSignInMethod(searchParams.get("method"));
+  // Read once: a Google login that is returning from Google must keep its
+  // callback registered even when the page was opened as method=wallet.
+  const [googlePending] = useState(() => hasPendingGoogleLogin());
+  const { showGoogle, showWallet, startCircle } = signInPaths(requestedMethod, googlePending);
+  const { open: walletModalOpen } = useAppKitState();
   const [googleLoading, setGoogleLoading] = useState(false);
   const handling = useRef(false);
 
@@ -177,13 +185,15 @@ export const SignInChoice = ({ onDone }: { onDone?: () => void }) => {
 
   // Register the Circle SDK login callback up front so the redirect back from
   // Google is picked up on load, not only when the button is pressed.
+  // A person who explicitly chose a wallet never needs Circle's Google setup,
+  // so no Circle request is made for them (unless a Google login is returning).
   useEffect(() => {
-    if (user) return;
+    if (user || !startCircle) return;
     initGoogleSocialLogin(finishSocialLogin as never).catch(() => {
       /* surfaced when the user actually presses the button */
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user, startCircle]);
 
   const continueWithGoogle = async () => {
     setGoogleLoading(true);
@@ -216,21 +226,54 @@ export const SignInChoice = ({ onDone }: { onDone?: () => void }) => {
   return (
     <div className="text-center">
       <h1 className="font-display text-4xl text-foreground mb-3">Your place at the desk.</h1>
-      <p className="text-sm text-muted-foreground mb-8">Choose how you want to enter Monast.</p>
+      <p className="text-sm text-muted-foreground mb-8">
+        {showGoogle && showWallet
+          ? "Choose how you want to enter Monast."
+          : showWallet
+            ? "Connect your own wallet to enter Monast."
+            : "Continue with your Google account."}
+      </p>
 
       <div className="space-y-3">
-        <Button onClick={continueWithGoogle} disabled={googleLoading} size="lg" variant="outline" className="w-full h-12 gap-3 font-semibold bg-card">
-          {googleLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <GoogleMark />}
-          {googleLoading ? "Signing you in..." : "Continue with Google"}
-        </Button>
-        <Button onClick={connectSelfCustody} disabled={connecting} size="lg" variant="outline" className="w-full h-12 gap-3 font-semibold bg-card">
-          <Wallet className="w-5 h-5 text-primary" />
-          {connecting ? (address ? "Confirm signature in your wallet..." : "Opening wallet...") : "Continue with wallet"}
-        </Button>
+        {showGoogle && (
+          <Button onClick={continueWithGoogle} disabled={googleLoading} size="lg" variant="outline" className="w-full h-12 gap-3 font-semibold bg-card">
+            {googleLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <GoogleMark />}
+            {googleLoading ? "Signing you in..." : "Continue with Google"}
+          </Button>
+        )}
+        {showWallet && (
+          <Button
+            onClick={connectSelfCustody}
+            disabled={connecting || walletModalOpen}
+            size="lg"
+            variant="outline"
+            className="w-full h-12 gap-3 font-semibold bg-card"
+          >
+            {connecting || walletModalOpen ? <Loader2 className="w-5 h-5 animate-spin" /> : <Wallet className="w-5 h-5 text-primary" />}
+            {connecting
+              ? (address ? "Confirm signature in your wallet..." : "Opening wallet...")
+              : walletModalOpen
+                ? "Choose a wallet..."
+                : "Continue with wallet"}
+          </Button>
+        )}
       </div>
       <p className="text-xs text-muted-foreground mt-4">
-        Google creates a secure Circle wallet. Your own wallet remains fully self-custodied.
+        {showGoogle && showWallet
+          ? "Google creates a secure Circle wallet. Your own wallet remains fully self-custodied."
+          : showWallet
+            ? "Your own wallet stays fully self-custodied. You sign a message to prove it is yours."
+            : "Google creates a secure Circle wallet for paying and getting paid in USDC."}
       </p>
+      {requestedMethod && (
+        <button
+          type="button"
+          className="mt-3 text-xs text-primary hover:underline"
+          onClick={() => setSearchParams(requestedMethod === "wallet" ? { method: "google" } : { method: "wallet" }, { replace: true })}
+        >
+          {requestedMethod === "wallet" ? "Use Google instead" : "Use a wallet instead"}
+        </button>
+      )}
 
       <div className="mt-10 grid grid-cols-2 gap-3 text-left border-t border-border pt-8">
         {[

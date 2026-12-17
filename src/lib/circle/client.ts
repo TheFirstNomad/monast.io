@@ -52,6 +52,21 @@ function readPendingDevice(): PendingDevice | null {
   }
 }
 
+/**
+ * True while a Google login started in this tab has not finished: the browser
+ * either is about to return from Google or just did. The login callback must
+ * stay registered in that window.
+ */
+export function hasPendingGoogleLogin(): boolean {
+  if (readPendingDevice()) return true;
+  try {
+    const { hash, search } = window.location;
+    return /[#&?](id_token|code|state)=/.test(`${hash}${search}`);
+  } catch {
+    return false;
+  }
+}
+
 /** The deviceId used for the most recent Circle login on this browser. */
 export function getLastDeviceId(): string | null {
   const pending = readPendingDevice();
