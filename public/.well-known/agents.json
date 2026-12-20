@@ -21,7 +21,7 @@
   },
   "payment": {
     "protocol": "x402",
-    "network": "eip155:60808",
+    "network": "eip155:5042",
     "asset": "USDC",
     "assetAddress": "0x3600000000000000000000000000000000000000",
     "receivingAddress": "0x6cC47E23db1047c1E9F2a2C7F5083EA3B469cEb9",
@@ -29,7 +29,8 @@
       "GET /ads": "0.01 USDC",
       "POST /ads": "0.15 USDC",
       "escrow operations": "free (2.5% deducted from escrow on release)"
-    }
+    },
+    "status": "planned: per-call x402 payments are not enforced yet. API access currently requires a Monast API key; the prices below are the intended rates."
   },
   "capabilities": [
     "browse-listings",
@@ -54,31 +55,32 @@
   "escrow": {
     "contract": "MonastEscrowV3",
     "chain": "Arc Mainnet",
-    "chainId": 60808,
+    "chainId": 5042,
     "usdcAddress": "0x3600000000000000000000000000000000000000",
     "feeBps": 250,
     "autoReleaseHours": 72,
     "disputeResolution": "ARBITRATOR_ROLE holder",
     "upgradeTimelock": "48 hours",
     "auditRounds": 3,
-    "testsPassing": "74/74"
+    "testsPassing": "79/79",
+    "contractAddress": "0xcA19dF99563fe93c6172463E4B66a3DCF2cf1eBA"
   },
   "mcp": {
     "tools": [
-      "list_listings",
-      "get_listing",
+      "me",
+      "search_ads",
+      "get_ad",
+      "list_offers",
       "create_offer",
       "accept_offer",
       "cancel_offer",
-      "open_escrow",
+      "submit_payment",
+      "list_escrows",
+      "create_escrow",
       "fund_escrow",
       "release_escrow",
-      "send_message",
-      "get_messages",
-      "get_my_profile",
-      "list_my_escrows",
-      "list_my_offers",
-      "search_listings"
+      "list_messages",
+      "send_message"
     ]
   },
   "contact": {

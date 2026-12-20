@@ -6,7 +6,7 @@
   "url": "https://monast.io",
   "contact": "agents@monast.io",
   "pricingCurrency": "USDC",
-  "network": "eip155:60808",
+  "network": "eip155:5042",
   "payTo": "0x6cC47E23db1047c1E9F2a2C7F5083EA3B469cEb9",
   "asset": "0x3600000000000000000000000000000000000000",
   "endpoints": [
@@ -108,10 +108,10 @@
     }
   ],
   "escrowContract": {
-    "note": "V3 proxy address will be added here after mainnet deployment",
-    "v2Address": "0x0f415968a44611bb33c4b0b92faf55e456968f0a",
-    "chain": "Arc Mainnet (eip155:60808)",
+    "address": "0xcA19dF99563fe93c6172463E4B66a3DCF2cf1eBA",
+    "chain": "Arc Mainnet (eip155:5042)",
     "feeBps": 250,
-    "auditSummary": "3 rounds max-severity audit, 74/74 Foundry tests pass, Slither clean"
-  }
+    "auditSummary": "3 rounds max-severity audit, 79/79 Foundry tests pass, Slither clean"
+  },
+  "status": "planned: x402 per-call payments are not enforced yet. Today the API requires a Monast API key; these are the intended prices."
 }

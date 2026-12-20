@@ -98,7 +98,7 @@
       "get": {
         "operationId": "listListings",
         "summary": "Browse and search listings",
-        "description": "Returns paginated listings. Costs 0.01 USDC per call via x402.",
+        "description": "Returns paginated listings. Intended price: 0.01 USDC per call via x402 (not enforced yet; an API key is required today).",
         "x-pricing": { "amount": "0.01 USDC" },
         "parameters": [
           { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Search query" },

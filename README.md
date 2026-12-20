@@ -64,7 +64,7 @@ A production-grade upgrade written, audited, and tested — not yet deployed. Aw
 | Wallet support | ERC-1271 (Safe multisigs, Circle Modular Wallets) |
 | Value flows | Full pull-payment pattern — zero push-transfer risk |
 | Accounting | `totalEscrowed + totalPendingWithdrawals` guard on rescue |
-| Test suite | 74/74 Foundry tests pass, invariant fuzzing (256 runs) |
+| Test suite | 79/79 Foundry tests pass, invariant fuzzing (256 runs) |
 | Slither | 0 Medium/High findings |
 | Audits | 3 rounds max-severity + functional audit, all findings fixed |
 
@@ -191,7 +191,7 @@ A production-grade upgrade written, audited, and tested — not yet deployed. Aw
 MonastEscrowV3 (parked, ready for mainnet) passed:
 - 3 rounds of max-severity automated security review (solidity-auditor + functional-auditor in parallel)
 - Slither static analysis (0 Medium/High findings; timestamp Low documented as acceptable)
-- 74/74 Foundry unit tests including fuzz invariants
+- 79/79 Foundry unit tests including fuzz invariants
 - All 7 findings from audit rounds 1-3 fixed before test run
 
 Key security properties of V3:
