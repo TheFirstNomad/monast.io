@@ -44,10 +44,10 @@ describe("parked features stay unreachable", () => {
   });
 
 
-  it("email sign-in provisions a Circle wallet", () => {
+  it("signed-in users never start the PIN wallet provisioner from /auth", () => {
     const src = read("src/pages/Auth.tsx");
-    expect(src.includes("circle-provision-wallet")).toBe(true);
-    expect(src.includes("WalletSetupDialog")).toBe(true);
+    expect(src.includes("circle-provision-wallet")).toBe(false);
+    expect(src.includes("WalletSetupDialog")).toBe(false);
   });
 });
 

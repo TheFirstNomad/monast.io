@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { WalletSetupDialog } from "@/components/WalletSetupDialog";
+import { useAuth } from "@/hooks/useAuth";
 import { useCircleWallet } from "@/hooks/useCircleWallet";
 import { Check, Loader2, ShieldCheck, Wallet } from "lucide-react";
 
@@ -19,8 +20,22 @@ interface Props {
  */
 export const CircleOnboardingCard = ({ reason, className = "", showWhenReady = false }: Props) => {
   const { checking, needsSetup, address, selfCustody, lookupFailed, refresh } = useCircleWallet();
-  const [open, setOpen] = useState(false);
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
   const [retrying, setRetrying] = useState(false);
+
+  // Google wallets are created or reconnected by signing in with Google again:
+  // that sign-in re-reads the wallet from Circle or finishes its setup. The old
+  // PIN setup is never offered, because it does not suit a Google wallet.
+  const continueWithGoogle = async () => {
+    setLeaving(true);
+    try {
+      await signOut();
+    } finally {
+      navigate("/auth?method=google", { replace: true });
+    }
+  };
 
   // Nothing to show for self-custody users or wallets that already exist.
   if (selfCustody) return null;
@@ -88,7 +103,7 @@ export const CircleOnboardingCard = ({ reason, className = "", showWhenReady = f
           <div>
             <p className="text-sm font-medium text-foreground">Finish setting up your payment wallet</p>
             <p className="text-xs text-muted-foreground">
-              {reason ?? "You need a wallet before you can pay into escrow. It takes a few seconds."}
+              {reason ?? "You need a wallet before you can pay into escrow. Sign in with Google once more to finish it."}
             </p>
           </div>
         </div>
@@ -99,27 +114,13 @@ export const CircleOnboardingCard = ({ reason, className = "", showWhenReady = f
           <Step number="03" text="Pay and get paid in USDC" />
         </ol>
 
-        <Button onClick={() => setOpen(true)} className="w-full font-semibold">
-          Set up my wallet
+        <Button onClick={continueWithGoogle} disabled={leaving} className="w-full font-semibold">
+          {leaving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Continue with Google"}
         </Button>
         <p className="text-[11px] text-muted-foreground text-center">
-          Already signed in with Google before? Sign out and sign in with Google again to reconnect your existing wallet.
+          You will sign in with Google again. If you already have a Monast wallet, it is reconnected; otherwise it is created now.
         </p>
       </div>
-
-      <WalletSetupDialog
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          // Re-read the wallet whenever the dialog closes so a finished setup
-          // clears this card without a page reload.
-          if (!next) void refresh();
-        }}
-        onComplete={() => {
-          setOpen(false);
-          void refresh();
-        }}
-      />
     </>
   );
 };
