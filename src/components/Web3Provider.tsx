@@ -76,6 +76,13 @@ createAppKit({
   allWallets: "HIDE",
   excludeWalletIds: EXCLUDED_WALLETS,
   featuredWalletIds: FEATURED_WALLETS,
+  // Wallets only. Without this, Reown applies the cloud project's own
+  // email/social settings over the local `features` below, which can show an
+  // email box and a Google button inside the wallet picker. Google sign-in on
+  // monast.io is Circle's, not Reown's.
+  // `basic` is read at runtime by AppKit 1.8.x but missing from its option
+  // types, so it is passed through a spread.
+  ...({ basic: true } as object),
   features: {
     email: false,
     socials: false,
