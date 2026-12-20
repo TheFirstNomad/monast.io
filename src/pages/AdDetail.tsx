@@ -52,7 +52,6 @@ const AdDetail = () => {
   const [currentImage, setCurrentImage] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
-  const [marking, setMarking] = useState(false);
   // An open escrow means buyer funds are still locked for this ad - the seller
   // must not be able to close the listing out from under them.
   const OPEN_ESCROW_STATUSES = ["created", "funded", "disputed"];
@@ -70,35 +69,6 @@ const AdDetail = () => {
     image: ad?.images?.[0],
   });
 
-
-  const markSold = async () => {
-    if (!ad) return;
-    setMarking(true);
-    // Re-check at click time so a stale page can't slip through.
-    const { data: live } = await supabase
-      .from("escrows")
-      .select("id")
-      .eq("ad_id", ad.id)
-      .in("status", OPEN_ESCROW_STATUSES)
-      .limit(1)
-      .maybeSingle();
-    if (live) {
-      setOpenEscrowId(live.id);
-      setMarking(false);
-      toast.error("Cannot mark as sold while an active escrow exists");
-      return;
-    }
-    const { error } = await supabase
-      .from("ads")
-      .update({ status: "sold", sold_at: new Date().toISOString() })
-      .eq("id", ad.id);
-    setMarking(false);
-    if (error) toast.error(error.message);
-    else {
-      toast.success("Marked as sold");
-      setAd({ ...ad, status: "sold" });
-    }
-  };
 
   const [removing, setRemoving] = useState(false);
   const navRef = useNav();
@@ -446,22 +416,6 @@ const AdDetail = () => {
                   {openEscrowId && (
                     <p className="text-xs text-muted-foreground text-center">
                       Item name and price are locked while an active escrow exists.
-                    </p>
-                  )}
-                  <Button
-                    onClick={markSold}
-                    disabled={marking || !!openEscrowId}
-                    className="w-full gap-2 font-semibold py-5"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                     {marking ? "Marking..." : "Mark as sold"}
-                  </Button>
-                  {openEscrowId && (
-                    <p className="text-xs text-muted-foreground text-center">
-                      Cannot mark as sold while an active escrow exists.{" "}
-                      <Link to={`/escrow/${openEscrowId}`} className="text-primary hover:underline">
-                        View escrow
-                      </Link>
                     </p>
                   )}
                   <Button

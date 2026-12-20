@@ -48,3 +48,6 @@ verify_jwt = false
 
 [functions.pro-activate]
 verify_jwt = false
+
+[functions.wallet-link]
+verify_jwt = false

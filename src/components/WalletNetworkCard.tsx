@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { useChainId, useSwitchChain } from "wagmi";
+import { useChainId, useSwitchChain, useSignMessage } from "wagmi";
+import { linkWalletToAccount } from "@/lib/walletLink";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Wallet, Check, Copy, Loader2, Link2, AlertTriangle, ExternalLink } from "lucide-react";
@@ -65,6 +66,7 @@ const Row = ({ label, value, href }: { label: string; value: string; href?: stri
 
 export const WalletNetworkCard = ({ userId, payoutWallet, onPayoutWalletChange, isCircleWallet }: Props) => {
   const { address, connect } = useWallet();
+  const { signMessageAsync } = useSignMessage();
   const chainId = useChainId();
   const { switchChainAsync } = useSwitchChain();
   const [saving, setSaving] = useState(false);
@@ -104,14 +106,13 @@ export const WalletNetworkCard = ({ userId, payoutWallet, onPayoutWalletChange, 
       return;
     }
     setSaving(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({ wallet_address: address })
-      .eq("id", userId);
-    setSaving(false);
-    if (error) {
-      toast.error(error.message);
+    try {
+      await linkWalletToAccount(address, userId, signMessageAsync);
+    } catch (e: any) {
+      toast.error(e?.shortMessage || e?.message || "Could not link this wallet");
       return;
+    } finally {
+      setSaving(false);
     }
     onPayoutWalletChange(address);
     toast.success("Payout wallet updated");

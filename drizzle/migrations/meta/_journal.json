@@ -78,6 +78,13 @@
       "when": 1796324643426,
       "tag": "0010_tighten_offers_pro_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797778178076,
+      "tag": "0011_bind_wallets_and_sold_status",
+      "breakpoints": true
     }
   ]
 }

@@ -71,6 +71,12 @@ describe("on-chain sender binding", () => {
         }
       });
 
+      it("refuses to verify when the caller has no server-proven wallet", () => {
+        const guard = src.search(/if\s*\(\s*!\w*[Pp]rofile\w*\?\.wallet_address\s*&&\s*!\w*[Pp]rofile\w*\?\.circle_wallet_address\s*\)\s*\{\s*return json\(/);
+        expect(guard).toBeGreaterThan(-1);
+        expect(guard).toBeLessThan(src.indexOf("verifyUsdcTransfer("));
+      });
+
       it("never sources expectedFrom from the request body", () => {
         expect(src).not.toMatch(/expectedFrom\s*:\s*[^,\n]*body/);
       });

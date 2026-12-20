@@ -213,8 +213,33 @@ Deno.serve(async (req) => {
         rawEmail = boundUser.user.email.toLowerCase();
       }
 
-      // Link (or create) the Supabase user for this Google email and mint a
-      // one-time token the client swaps for a session.
+      // A first-time Circle identity may only create a brand-new account.
+      // createUser fails when the email already exists, so exactly one request
+      // can ever own a new account, and it is bound to this Circle identity
+      // before any session token is minted.
+      let createdUserId: string | null = null;
+      if (!bound) {
+        const { data: created, error: createErr } = await admin.auth.admin.createUser({
+          email: rawEmail,
+          email_confirm: true,
+        });
+        if (createErr || !created?.user) {
+          return json(
+            { error: "This email is already linked to another account", code: "circle_identity_conflict" },
+            409,
+          );
+        }
+        createdUserId = created.user.id;
+        const { error: bindErr } = await admin
+          .from("profiles")
+          .upsert({ id: createdUserId, circle_user_id: circleUserId }, { onConflict: "id" });
+        if (bindErr) {
+          await admin.auth.admin.deleteUser(createdUserId);
+          return json({ error: "Could not start the session. Please try again." }, 409);
+        }
+      }
+
+      // Mint a one-time token the client swaps for a session.
       const { data: link, error: linkErr } = await admin.auth.admin.generateLink({
         type: "magiclink",
         email: rawEmail,
@@ -223,22 +248,8 @@ Deno.serve(async (req) => {
         return json({ error: linkErr?.message ?? "Could not start the session" }, 500);
       }
       const authUserId = link.user.id;
-      if (bound) {
-        if (authUserId !== bound.id) return json({ error: "Could not start the session" }, 500);
-      } else {
-        // A first-time Circle identity may only create a brand-new account;
-        // it can never adopt an existing account for the supplied email.
-        const createdMs = Date.parse(String(link.user.created_at ?? ""));
-        const isNew = !link.user.last_sign_in_at && Number.isFinite(createdMs) &&
-          Date.now() - createdMs < 2 * 60_000;
-        const { data: existing } = await admin
-          .from("profiles").select("circle_user_id").eq("id", authUserId).maybeSingle();
-        if (!isNew || existing?.circle_user_id) {
-          return json(
-            { error: "This email is already linked to another account", code: "circle_identity_conflict" },
-            409,
-          );
-        }
+      if (authUserId !== (bound?.id ?? createdUserId)) {
+        return json({ error: "Could not start the session" }, 500);
       }
       const tokenHash = (link.properties as { hashed_token?: string } | null)?.hashed_token;
       if (!tokenHash) return json({ error: "Could not start the session" }, 500);

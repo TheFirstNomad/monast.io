@@ -85,6 +85,12 @@ Deno.serve(async (req) => {
       .eq("id", userId)
       .maybeSingle();
 
+    // Without a server-proven wallet there is nothing to bind the payment to,
+    // and an unbound check would accept anyone's transfer.
+    if (!sellerProfile?.wallet_address && !sellerProfile?.circle_wallet_address) {
+      return json({ error: "Link a wallet to your account before paying" }, 400);
+    }
+
     const verify = await verifyUsdcTransfer({
       chainId,
       txHash,

@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ARC_CHAIN_ID } from "@/lib/usdc";
 import { isSelfCustodyEmail } from "@/lib/session";
 
+import { linkWalletToAccount } from "@/lib/walletLink";
 import { toast } from "sonner";
 
 /**
@@ -146,22 +147,28 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
           | undefined;
 
         if (data.session && addressesEqual(sessionWallet, normalizedAddress)) {
-          await supabase
-            .from("profiles")
-            .update({ wallet_address: normalizedAddress })
-            .eq("id", data.session.user.id);
           setRehydrationStatus("rehydrated");
           return;
         }
 
         // An email / Google session is a real login that the user never asked
         // to end. Connecting a wallet must not sign them out or hijack the
-        // session with SIWE - just record the address on their profile.
+        // session with SIWE - link the address to their profile once the
+        // wallet proves control with a signature.
         if (data.session && !isSelfCustodyEmail(data.session.user.email)) {
-          await supabase
+          const { data: prof } = await supabase
             .from("profiles")
-            .update({ wallet_address: normalizedAddress })
-            .eq("id", data.session.user.id);
+            .select("wallet_address")
+            .eq("id", data.session.user.id)
+            .maybeSingle();
+          if (!addressesEqual(prof?.wallet_address, normalizedAddress)) {
+            try {
+              await linkWalletToAccount(normalizedAddress, data.session.user.id, signMessageAsync);
+              toast.success("Wallet linked to your account");
+            } catch (e: any) {
+              toast.error(e?.shortMessage || e?.message || "Wallet connected but not linked to your account");
+            }
+          }
           setRehydrationStatus("rehydrated");
           return;
         }
@@ -181,7 +188,7 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
         syncing.current = false;
       }
     },
-    [doSiwe],
+    [doSiwe, signMessageAsync],
   );
 
   // When a wallet connects, rehydrate session if it matches, otherwise run SIWE
