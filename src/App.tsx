@@ -21,9 +21,7 @@ const AdDetail = lazy(() => import("./pages/AdDetail"));
 const Browse = lazy(() => import("./pages/Browse"));
 const CategoryPage = lazy(() => import("./pages/CategoryPage"));
 const ProSeller = lazy(() => import("./pages/ProSeller"));
-const EscrowApi = lazy(() => import("./pages/EscrowApi"));
 const Reputation = lazy(() => import("./pages/Reputation"));
-const AgentBilling = lazy(() => import("./pages/AgentBilling"));
 const Analytics = lazy(() => import("./pages/Analytics"));
 const DisputeHistory = lazy(() => import("./pages/DisputeHistory"));
 const BulkImport = lazy(() => import("./pages/BulkImport"));
@@ -39,7 +37,6 @@ const Transactions = lazy(() => import("./pages/Transactions"));
 const Wallet = lazy(() => import("./pages/Wallet"));
 const SellerProfile = lazy(() => import("./pages/SellerProfile"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const AgentDocs = lazy(() => import("./pages/AgentDocs"));
 const Pricing = lazy(() => import("./pages/Pricing"));
 const Promote = lazy(() => import("./pages/Promote"));
 const PublishAd = lazy(() => import("./pages/PublishAd"));
@@ -96,12 +93,9 @@ const App = () => (
               <Route path="/transactions" element={<Transactions />} />
               <Route path="/wallet" element={<Wallet />} />
               <Route path="/seller/:id" element={<SellerProfile />} />
-              <Route path="/agents" element={<AgentDocs />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/pro" element={<ProSeller />} />
-              <Route path="/escrow-api" element={<EscrowApi />} />
               <Route path="/reputation" element={<Reputation />} />
-              <Route path="/agent-billing" element={<AgentBilling />} />
               {/* /refer route intentionally removed */}
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/disputes" element={<DisputeHistory />} />

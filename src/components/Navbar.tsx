@@ -143,7 +143,7 @@ export const Navbar = () => {
                 aria-label="Search listings"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search the market or ask an agent"
+                placeholder="Search the market"
                 className="w-full h-10 pl-10 pr-4 rounded-lg bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
@@ -262,7 +262,7 @@ export const Navbar = () => {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-               placeholder="Search the market or ask an agent"
+               placeholder="Search the market"
               className="w-full h-10 pl-10 pr-4 rounded-lg bg-secondary border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </form>

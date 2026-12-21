@@ -25,13 +25,6 @@ const FOOTER_LINKS: { heading: string; links: { to: string; label: string }[] }[
     ],
   },
   {
-    heading: "Agents",
-    links: [
-      { to: "/agent-docs", label: "API documentation" },
-      { to: "/agents", label: "Agent access" },
-    ],
-  },
-  {
     heading: "Account",
     links: [
       { to: "/account", label: "Orders & sales" },

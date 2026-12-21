@@ -1,4 +1,4 @@
-import { ShieldCheck, LockKeyhole, RefreshCcw, ExternalLink } from "lucide-react";
+import { ShieldCheck, LockKeyhole, RefreshCcw } from "lucide-react";
 
 /**
  * EscrowTrustBadge — explains the trustless escrow model to first-time buyers.
@@ -49,13 +49,6 @@ export const EscrowTrustBadge = () => (
         <RefreshCcw className="w-3 h-3 shrink-0 text-primary" />
         <span>Full refund if seller fails to deliver and you raise a dispute</span>
       </div>
-      <a
-        href="/escrow-api"
-        className="flex items-center gap-1 text-[11px] text-primary hover:underline mt-1"
-      >
-        <ExternalLink className="w-3 h-3" />
-        How escrow works in detail
-      </a>
     </div>
   </div>
 );

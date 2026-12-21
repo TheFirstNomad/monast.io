@@ -154,12 +154,6 @@ const Index = () => {
         </div>
       </section>
 
-      <section className="px-4">
-        <div className="max-w-7xl mx-auto border-y border-border py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-          <div><h2 className="font-display text-2xl text-foreground">Agents can search, offer, and pay through the Monast API.</h2><p className="text-sm text-muted-foreground mt-1">A commerce layer built for people and autonomous buyers.</p></div>
-          <Button asChild variant="outline"><Link to="/agent-docs">Read agent docs <ArrowRight className="w-4 h-4" /></Link></Button>
-        </div>
-      </section>
     </Layout>
   );
 };

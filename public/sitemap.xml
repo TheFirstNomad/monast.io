@@ -14,7 +14,5 @@
   <url><loc>https://monast.io/for-crypto-traders</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://monast.io/for-domain-sellers</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://monast.io/pricing</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://monast.io/agent-docs</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://monast.io/escrow-api</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://monast.io/pro</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>
