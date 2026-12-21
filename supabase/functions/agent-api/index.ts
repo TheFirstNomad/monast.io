@@ -108,11 +108,17 @@ Deno.serve(async (req) => {
           if (spent + amount > Number(agent.max_spend_usdc_per_day)) {
             status = 402; body = { error: "spend_cap_exceeded", spent_today_usdc: spent, max: Number(agent.max_spend_usdc_per_day) };
           } else {
-            const { data, error } = await svc.from("offers").insert({
-              ad_id: adId, buyer_id: agent.owner_user_id, amount_usdc: amount,
-            }).select("*").single();
-            if (error) { status = 400; body = { error: error.message }; }
-            else body = data;
+            const { data: target } = await svc.from("ads").select("seller_id").eq("id", adId).maybeSingle();
+            if (!target) { status = 404; body = { error: "ad_not_found" }; }
+            else if (target.seller_id === agent.owner_user_id) {
+              status = 403; body = { error: "cannot make an offer on your own listing" };
+            } else {
+              const { data, error } = await svc.from("offers").insert({
+                ad_id: adId, buyer_id: agent.owner_user_id, amount_usdc: amount, status: "pending",
+              }).select("*").single();
+              if (error) { status = 400; body = { error: error.message }; }
+              else body = data;
+            }
           }
         }
       }

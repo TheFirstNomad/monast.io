@@ -210,8 +210,11 @@ async function runTool(name: string, args: any, agent: any, svc: any) {
       const spent = await todaySpendUsdc(svc, agent.wallet_address, agent.owner_user_id);
       if (spent + amount > Number(agent.max_spend_usdc_per_day))
         return toolError(`spend_cap_exceeded: spent_today=${spent} cap=${agent.max_spend_usdc_per_day}`);
+      const { data: target } = await svc.from("ads").select("seller_id").eq("id", adId).maybeSingle();
+      if (!target) return toolError("ad_not_found");
+      if (target.seller_id === agent.owner_user_id) return toolError("cannot make an offer on your own listing");
       const { data, error } = await svc.from("offers")
-        .insert({ ad_id: adId, buyer_id: agent.owner_user_id, amount_usdc: amount }).select("*").single();
+        .insert({ ad_id: adId, buyer_id: agent.owner_user_id, amount_usdc: amount, status: "pending" }).select("*").single();
       if (error) return toolError(error.message);
       return toolResult(data);
     }

@@ -85,6 +85,13 @@
       "when": 1797778178076,
       "tag": "0011_bind_wallets_and_sold_status",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797864257740,
+      "tag": "0012_hidden_review_profiles_and_self_offers",
+      "breakpoints": true
     }
   ]
 }
