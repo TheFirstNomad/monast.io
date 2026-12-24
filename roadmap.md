@@ -9,3 +9,6 @@
 - [x] Add simulated Google-wallet publish/fund/release/withdraw coverage and failure safeguards; 96 tests pass.
 - [x] Make contract event updates report persistence failures and recognize repeated release/refund/delivery/dispute syncs.
 - [ ] Verify a real Google-wallet approval → publish → fund → release → withdraw; requires live Circle approvals and a second buyer account.
+- [x] Upgrade the app to TanStack Start (all 37 pages, styles, tests, wallet sign-in nonce service moved).
+- [ ] Move the remaining 24 app-only backend functions into the app in a follow-up batch; waits on the upgrade being published and checked with real wallets.
+- [ ] Listing page price/share row is wider than small phone screens (present before the upgrade in unpublished code).
