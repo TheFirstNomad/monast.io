@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "@/lib/router-compat";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -59,8 +59,8 @@ const Promote = () => {
     });
     setActivating(false);
     setPendingHash(undefined);
-    if (error) return toast.error(error.message);
-    if (data?.error) return toast.error(data.error);
+    if (error) { toast.error(error.message); return; }
+    if (data?.error) { toast.error(data.error); return; }
     toast.success(`Ad featured until ${new Date(data.ends_at).toLocaleString()}`);
     navigate(`/ad/${ad.id}`);
   };

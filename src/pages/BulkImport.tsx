@@ -32,7 +32,7 @@ const TEMPLATE_CSV = `title,description,price_usdc,category,condition
 const parseCsv = (text: string): CsvRow[] => {
   const lines = text.trim().split("\n");
   if (lines.length < 2) return [];
-  const headers = lines[0].split(",").map((h) => h.replace(/^"|"$/g, "").trim().toLowerCase());
+  const headers = (lines[0] ?? "").split(",").map((h) => h.replace(/^"|"$/g, "").trim().toLowerCase());
 
   // Hard cap: never parse more than MAX_ROWS_PER_IMPORT data rows
   const dataLines = lines.slice(1, MAX_ROWS_PER_IMPORT + 1);
@@ -53,11 +53,11 @@ const parseCsv = (text: string): CsvRow[] => {
     headers.forEach((h, i) => { row[h] = (fields[i] ?? "").replace(/^"|"$/g, "").trim(); });
 
     const result: CsvRow = {
-      title: row.title ?? "",
-      description: row.description ?? "",
-      price_usdc: row.price_usdc ?? "",
-      category: row.category ?? "",
-      condition: row.condition ?? "Used",
+      title: row["title"] ?? "",
+      description: row["description"] ?? "",
+      price_usdc: row["price_usdc"] ?? "",
+      category: row["category"] ?? "",
+      condition: row["condition"] ?? "Used",
     };
 
     // Validate — client-side, matches server RLS

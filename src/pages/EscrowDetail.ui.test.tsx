@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
 
 /**
  * UI guard tests for the escrow detail screen: the status timeline must reflect
@@ -33,6 +32,16 @@ vi.mock("@/integrations/supabase/client", () => ({
     }),
     functions: { invoke: vi.fn(async () => ({ data: {}, error: null })) },
   },
+}));
+
+// The page only needs the route's escrow id and plain links from the router.
+vi.mock("@/lib/router-compat", () => ({
+  useParams: () => ({ id: "e1" }),
+  Link: ({ to, children, ...rest }: { to: string; children?: React.ReactNode; className?: string }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock("@/components/Layout", () => ({
@@ -73,13 +82,7 @@ const baseEscrow = {
 const renderPage = async (escrow: Record<string, unknown>, userId: string | null) => {
   escrowRow = escrow;
   currentUser = userId ? { id: userId } : null;
-  render(
-    <MemoryRouter initialEntries={["/escrow/e1"]}>
-      <Routes>
-        <Route path="/escrow/:id" element={<EscrowDetail />} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  render(<EscrowDetail />);
   await waitFor(() => expect(screen.getByRole("heading", { name: "Escrow" })).toBeInTheDocument());
 };
 

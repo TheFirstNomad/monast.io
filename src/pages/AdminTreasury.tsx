@@ -130,8 +130,8 @@ const AdminTreasury = () => {
 
   const withdraw = async () => {
     const value = Number(amount);
-    if (!/^0x[0-9a-fA-F]{40}$/.test(dest)) return toast.error("Enter a valid destination address");
-    if (!Number.isFinite(value) || value <= 0) return toast.error("Enter an amount greater than zero");
+    if (!/^0x[0-9a-fA-F]{40}$/.test(dest)) { toast.error("Enter a valid destination address"); return; }
+    if (!Number.isFinite(value) || value <= 0) { toast.error("Enter an amount greater than zero"); return; }
     setWithdrawing(true);
     try {
       // One id per button press: a network retry of this same attempt reuses it
@@ -352,7 +352,7 @@ const WalletCard = ({
 }: {
   title: string;
   subtitle: string;
-  wallet?: TreasuryWallet;
+  wallet?: TreasuryWallet | undefined;
 }) => (
   <div className="rounded-xl border border-border bg-card p-5 space-y-2">
     <h2 className="font-semibold">{title}</h2>

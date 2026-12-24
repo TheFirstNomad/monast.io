@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams, Link } from "@/lib/router-compat";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -147,8 +147,8 @@ const EditAd = () => {
         ),
       };
       if (!live) {
-        patch.title = form.title;
-        if (!onchain) patch.price_usdc = Number(form.price);
+        patch["title"] = form.title;
+        if (!onchain) patch["price_usdc"] = Number(form.price);
       }
 
       const { error } = await supabase.from("ads").update(patch as never).eq("id", id);
@@ -259,7 +259,7 @@ const EditAd = () => {
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
               required
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
             >
               <option value="">Select category</option>
               {categories.map((c) => (

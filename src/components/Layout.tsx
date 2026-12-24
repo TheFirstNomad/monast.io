@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { Navbar } from "@/components/Navbar";
 import { RehydrationBanner } from "@/components/RehydrationBanner";
 import { BottomNav } from "@/components/BottomNav";

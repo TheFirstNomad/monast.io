@@ -2,7 +2,7 @@ import { useSeo } from "@/hooks/useSeo";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { Code2, Zap, Shield, Globe, Copy, Check, ArrowRight, Terminal, Package } from "lucide-react";
 import { useState } from "react";
 

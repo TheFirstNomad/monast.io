@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "@/lib/router-compat";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { AuthResolving } from "@/components/AuthResolving";

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { PROMOTION_TIERS } from "@/lib/promotionTiers";

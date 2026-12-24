@@ -98,7 +98,7 @@ const Refer = () => {
                   <input
                     readOnly
                     value={referralLink ?? ""}
-                    className="flex-1 h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none truncate"
+                    className="flex-1 h-10 px-3 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-hidden truncate"
                   />
                   <Button size="icon" variant="outline" onClick={copyLink} className="shrink-0 h-10 w-10">
                     {copied ? <Check className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}

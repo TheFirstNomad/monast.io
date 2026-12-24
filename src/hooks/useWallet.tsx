@@ -1,3 +1,4 @@
+import { siweNonce } from "@/lib/siweNonce.functions";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { useAccount, useDisconnect, useSignMessage } from "wagmi";
 import { useAppKit } from "@reown/appkit/react";
@@ -95,10 +96,10 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
       setSigningIn(true);
       try {
         // 1. Get a fresh nonce
-        const { data: nonceData, error: nonceErr } = await supabase.functions.invoke("siwe-nonce", {
-          body: {},
+        const nonceData = await siweNonce().catch((e: unknown) => {
+          throw new Error((e instanceof Error && e.message) || "Could not get nonce");
         });
-        if (nonceErr || !nonceData?.nonce) throw new Error(nonceErr?.message || "Could not get nonce");
+        if (!nonceData?.nonce) throw new Error("Could not get nonce");
 
         // 2. Ask the wallet to sign the SIWE message
         const message = buildSiweMessage(addr, nonceData.nonce);
@@ -246,6 +247,7 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
       const t = setTimeout(resetRehydration, 6000);
       return () => clearTimeout(t);
     }
+    return undefined;
   }, [rehydrationStatus, resetRehydration]);
 
   return (

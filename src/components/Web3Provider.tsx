@@ -57,7 +57,7 @@ const EXCLUDED_WALLETS = [
 ];
 
 createAppKit({
-  adapters: [wagmiAdapter],
+  adapters: [wagmiAdapter] as NonNullable<Parameters<typeof createAppKit>[0]["adapters"]>,
   networks: networks as any,
   projectId,
   metadata: {
@@ -115,20 +115,9 @@ const stripWalletConnectRow = () => {
 stripWalletConnectRow();
 ConnectorController.subscribeKey("connectors", stripWalletConnectRow);
 
-// Public browsing data changes slowly, so cached results are reused for a short
-// window instead of refetching on every navigation or tab focus.
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 45_000,
-      gcTime: 5 * 60_000,
-      refetchOnWindowFocus: false,
-      retry: 1,
-    },
-  },
-});
-
-export function Web3Provider({ children }: { children: ReactNode }) {
+// The shared data cache is created once per app in src/router.tsx and passed in,
+// so wallet hooks and page queries read from the same cache.
+export function Web3Provider({ children, queryClient }: { children: ReactNode; queryClient: QueryClient }) {
   return (
     <WagmiProvider config={wagmiAdapter.wagmiConfig}>
       <QueryClientProvider client={queryClient}>

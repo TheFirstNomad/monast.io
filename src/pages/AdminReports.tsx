@@ -9,7 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useRoles } from "@/hooks/useRoles";
 import { useSeo } from "@/hooks/useSeo";
 import { toast } from "sonner";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { Flag, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 
 type Status = "open" | "reviewing" | "actioned" | "dismissed";
@@ -117,7 +117,7 @@ const AdminReports = () => {
 
   return (
     <Layout>
-      <div className="container max-w-4xl py-10 space-y-6">
+      <div className="w-full mx-auto px-8 max-w-4xl py-10 space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">

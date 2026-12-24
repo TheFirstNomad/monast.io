@@ -41,12 +41,12 @@ export const usePriceSuggestion = (title: string, category: string): PriceSugges
           return;
         }
         const prices = data.map((r) => Number(r.price_usdc)).sort((a, b) => a - b);
-        const min = prices[0];
-        const max = prices[prices.length - 1];
+        const min = prices[0] ?? 0;
+        const max = prices[prices.length - 1] ?? 0;
         const mid = Math.floor(prices.length / 2);
         const median = prices.length % 2 !== 0
-          ? prices[mid]
-          : (prices[mid - 1] + prices[mid]) / 2;
+          ? (prices[mid] ?? 0)
+          : ((prices[mid - 1] ?? 0) + (prices[mid] ?? 0)) / 2;
         setSuggestion({ min, max, median, count: prices.length });
       });
   }, [debouncedTitle, category]);

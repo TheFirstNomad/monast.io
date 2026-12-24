@@ -26,8 +26,8 @@ vi.mock("../../supabase/functions/_shared/circle-dev.ts", () => ({
 
 const { runPayout } = await import("../../supabase/functions/_shared/payout.ts");
 
-const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
-const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const URL = process.env["SUPABASE_URL"] || process.env["VITE_SUPABASE_URL"]!;
+const SERVICE = process.env["SUPABASE_SERVICE_ROLE_KEY"];
 
 const ARC_CHAIN_ID = 5042002;
 const AMOUNT = 100;

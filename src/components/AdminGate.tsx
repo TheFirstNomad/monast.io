@@ -20,7 +20,7 @@ export function AdminGate({ loading, allowed, title, message, children }: AdminG
   if (loading) {
     return (
       <Layout>
-        <div className="container max-w-2xl py-24 text-center">
+        <div className="w-full mx-auto px-8 max-w-2xl py-24 text-center">
           <Loader2 className="h-6 w-6 mx-auto animate-spin text-muted-foreground" />
           <p className="mt-3 text-sm text-muted-foreground">Checking your access…</p>
         </div>
@@ -31,7 +31,7 @@ export function AdminGate({ loading, allowed, title, message, children }: AdminG
   if (!allowed) {
     return (
       <Layout>
-        <div className="container max-w-2xl py-20 text-center space-y-4">
+        <div className="w-full mx-auto px-8 max-w-2xl py-20 text-center space-y-4">
           <ShieldCheck className="h-10 w-10 mx-auto text-muted-foreground" />
           <h1 className="text-2xl font-bold">{title}</h1>
           <p className="text-muted-foreground">{message}</p>

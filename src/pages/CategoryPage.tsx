@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounced } from "@/hooks/useDebounced";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "@/lib/router-compat";
 import { Layout } from "@/components/Layout";
 import { AdCard } from "@/components/AdCard";
 import { Button } from "@/components/ui/button";
@@ -104,7 +104,7 @@ const CategoryPage = () => {
             <Button asChild size="lg" className="h-11">
               <Link to="/post-ad"><Plus className="w-4 h-4 mr-2" />Sell in {config.eyebrow}</Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="h-11 bg-background/30 backdrop-blur-sm">
+            <Button asChild size="lg" variant="outline" className="h-11 bg-background/30 backdrop-blur-xs">
               <Link to="/browse">All categories <ArrowRight className="ml-1 w-4 h-4" /></Link>
             </Button>
           </div>
@@ -140,7 +140,7 @@ const CategoryPage = () => {
                 placeholder={`Search ${config.eyebrow.toLowerCase()}`}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full h-10 pl-10 pr-4 rounded-lg bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full h-10 pl-10 pr-4 rounded-lg bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
               />
             </div>
             <div className="flex gap-3">
@@ -151,7 +151,7 @@ const CategoryPage = () => {
                 onChange={(e) => setMinPrice(e.target.value)}
                 placeholder="Min USDC"
                 aria-label="Minimum price in USDC"
-                className="h-10 w-28 px-3 rounded-lg bg-card border border-border text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                className="h-10 w-28 px-3 rounded-lg bg-card border border-border text-sm focus:outline-hidden focus:ring-1 focus:ring-primary"
               />
               <input
                 type="number"
@@ -160,13 +160,13 @@ const CategoryPage = () => {
                 onChange={(e) => setMaxPrice(e.target.value)}
                 placeholder="Max USDC"
                 aria-label="Maximum price in USDC"
-                className="h-10 w-28 px-3 rounded-lg bg-card border border-border text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                className="h-10 w-28 px-3 rounded-lg bg-card border border-border text-sm focus:outline-hidden focus:ring-1 focus:ring-primary"
               />
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortKey)}
                 aria-label="Sort"
-                className="h-10 px-3 rounded-lg bg-card border border-border text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="h-10 px-3 rounded-lg bg-card border border-border text-sm text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
               >
                 <option value="newest">Newest</option>
                 <option value="price_asc">Price: low to high</option>

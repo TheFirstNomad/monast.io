@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { categories } from "@/lib/types";
 import { categoryPagePath } from "@/lib/categoryPages";
 import { getCategoryAssets } from "@/lib/categoryAssets";

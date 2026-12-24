@@ -58,19 +58,19 @@ export const WalletSetupDialog = ({ open, onOpenChange, onComplete }: Props) => 
             await getFunctionErrorMessage(fnErr, "We could not prepare your wallet just now."),
           );
         }
-        if (!data || data.error) throw new Error(data?.error ?? "Provisioning failed");
+        if (!data || data["error"]) throw new Error(data?.["error"] ?? "Provisioning failed");
         if (cancelled) return;
 
-        if (data.status === "ready") {
+        if (data["status"] === "ready") {
           setPhase("done");
           toast({ title: "Wallet ready", description: "Your Circle multichain wallet is active." });
           onComplete?.();
           return;
         }
         setChallenge({
-          userToken: data.userToken,
-          encryptionKey: data.encryptionKey,
-          challengeId: data.challengeId,
+          userToken: data["userToken"] ?? "",
+          encryptionKey: data["encryptionKey"] ?? "",
+          challengeId: data["challengeId"] ?? "",
         });
         setPhase("ready");
       } catch (e) {

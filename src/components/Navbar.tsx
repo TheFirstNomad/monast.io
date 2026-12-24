@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "@/lib/router-compat";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -98,7 +98,7 @@ export const Navbar = () => {
   // A session with no connected address is a monast (Google) wallet account -
   // it must never be shown a "Connect" prompt.
   const socialSignedIn = Boolean(user && !address);
-  const handle = user?.email ? user.email.split("@")[0] : "Account";
+  const handle = user?.email ? (user.email.split("@")[0] ?? "Account") : "Account";
   const accountLabel = address ? short : socialSignedIn ? handle : "Sign in";
   const handleSignOut = address ? disconnect : signOut;
 
@@ -144,7 +144,7 @@ export const Navbar = () => {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search the market"
-                className="w-full h-10 pl-10 pr-4 rounded-lg bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full h-10 pl-10 pr-4 rounded-lg bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
               />
             </div>
           </form>
@@ -263,7 +263,7 @@ export const Navbar = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
                placeholder="Search the market"
-              className="w-full h-10 pl-10 pr-4 rounded-lg bg-secondary border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full h-10 pl-10 pr-4 rounded-lg bg-secondary border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-primary"
             />
           </form>
 

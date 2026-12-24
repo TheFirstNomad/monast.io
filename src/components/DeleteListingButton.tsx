@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { Trash2, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 function photoPath(url: string): string | null {
   const marker = "/ad-photos/";
   const i = url.indexOf(marker);
-  return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length).split("?")[0]);
+  return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length).split("?")[0] ?? "");
 }
 
 /**

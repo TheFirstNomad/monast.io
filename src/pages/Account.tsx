@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,7 +28,7 @@ interface EscrowRow {
   amount_usdc: number;
   status: EscrowStatus;
   created_at: string;
-  ad_title?: string;
+  ad_title?: string | undefined;
 }
 
 interface PaymentRow {
@@ -38,7 +38,7 @@ interface PaymentRow {
   tx_hash: string;
   chain_id: number;
   created_at: string;
-  ad_title?: string;
+  ad_title?: string | undefined;
 }
 
 interface SoldAdRow {

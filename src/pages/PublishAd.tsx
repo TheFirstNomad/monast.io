@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "@/lib/router-compat";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -84,8 +84,8 @@ const PublishAd = () => {
     });
     setVerifying(false);
     setPendingHash(undefined);
-    if (error) return toast.error(await getFunctionErrorMessage(error, "Could not verify listing fee"));
-    if (data?.error) return toast.error(data.error);
+    if (error) { toast.error(await getFunctionErrorMessage(error, "Could not verify listing fee")); return; }
+    if (data?.error) { toast.error(data.error); return; }
     toast.success("Listing published");
     navigate(`/ad/${ad.id}`);
   };

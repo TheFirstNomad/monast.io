@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Layout } from "@/components/Layout";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { supabase } from "@/integrations/supabase/client";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { AuthResolving } from "@/components/AuthResolving";
@@ -22,8 +22,10 @@ interface DisputeRow {
   role: "buyer" | "seller";
 }
 
+const DEFAULT_STATUS = { label: "Under review", color: "text-yellow-500 bg-yellow-500/10", Icon: AlertTriangle };
+
 const statusConfig: Record<string, { label: string; color: string; Icon: React.ElementType }> = {
-  disputed: { label: "Under review", color: "text-yellow-500 bg-yellow-500/10", Icon: AlertTriangle },
+  disputed: DEFAULT_STATUS,
   released: { label: "Resolved — seller paid", color: "text-green-500 bg-green-500/10", Icon: CheckCircle2 },
   refunded: { label: "Resolved — buyer refunded", color: "text-blue-400 bg-blue-400/10", Icon: XCircle },
 };
@@ -111,7 +113,7 @@ const DisputeHistory = () => {
         ) : (
           <div className="space-y-4">
             {disputes.map((d) => {
-              const cfg = statusConfig[d.status] ?? statusConfig.disputed;
+              const cfg = statusConfig[d.status] ?? DEFAULT_STATUS;
               return (
                 <div key={d.id} className="bg-card border border-border rounded-xl p-5 space-y-2">
                   <div className="flex items-start justify-between gap-3">

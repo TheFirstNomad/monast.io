@@ -3,11 +3,11 @@ import { applyBrandMetadata } from "@/lib/siteMetadata";
 
 interface SeoInput {
   title: string;
-  description?: string;
-  canonicalPath?: string;
-  noindex?: boolean;
+  description?: string | undefined;
+  canonicalPath?: string | undefined;
+  noindex?: boolean | undefined;
   /** Legacy input retained for callers; sharing uses the official brand graphic. */
-  image?: string;
+  image?: string | undefined;
 }
 
 

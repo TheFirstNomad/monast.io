@@ -1,6 +1,6 @@
-import { useNavigate as useNav } from "react-router-dom";
+import { useNavigate as useNav } from "@/lib/router-compat";
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link } from "@/lib/router-compat";
 import { attributeLabel } from "@/lib/categoryFields";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -120,7 +120,7 @@ const AdDetail = () => {
     const next = (ad as any).listing_fee_paid_at ? "active" : "pending_fee";
     const { error } = await supabase.from("ads").update({ status: next }).eq("id", ad.id);
     setRemoving(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     if (next === "active") {
       toast.success("Listing is live again");
       setAd({ ...ad, status: "active" });
@@ -485,7 +485,7 @@ const AdDetail = () => {
                  <div className="text-xs text-muted-foreground border-t border-border pt-3 flex justify-between">
                    <span>
                   Member since{" "}
-                  {new Date(ad.seller.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+                  {new Date(ad.seller.created_at ?? "").toLocaleDateString("en-US", { month: "long", year: "numeric" })}
                    </span><span className="text-primary">View shop</span>
                 </div>
               </Link>

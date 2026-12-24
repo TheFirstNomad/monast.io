@@ -45,16 +45,16 @@ export function getExplorerName(chainId: PaymentChainId): string {
 function extractTxHash(result: unknown): string {
   if (result && typeof result === "object") {
     const r = result as Record<string, unknown>;
-    if (typeof r.txHash === "string" && r.txHash) return r.txHash;
-    if (typeof r.transactionHash === "string" && r.transactionHash) return r.transactionHash;
+    if (typeof r["txHash"] === "string" && r["txHash"]) return r["txHash"];
+    if (typeof r["transactionHash"] === "string" && r["transactionHash"]) return r["transactionHash"];
   }
   return String(result);
 }
 
 export async function createViemAdapterFromWallet(passedProvider?: unknown) {
-  const provider = (passedProvider as Record<string, unknown>) || (window as unknown as Record<string, unknown>).ethereum;
+  const provider = (passedProvider as Record<string, unknown>) || (window as unknown as Record<string, unknown>)["ethereum"];
 
-  if (!provider || typeof (provider as Record<string, unknown>).request !== "function") {
+  if (!provider || typeof (provider as Record<string, unknown>)["request"] !== "function") {
     throw new Error(
       "No valid EIP-1193 provider detected. Pass walletProvider from useAppKitProvider('eip155')."
     );

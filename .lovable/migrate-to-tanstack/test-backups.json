@@ -1,0 +1,20 @@
+{
+  "files": [
+    "circle-contract-policy.test.ts",
+    "circle-contract-request.test.ts",
+    "contract-funding-blocker.test.ts",
+    "escrow-cancel-refund-e2e.test.ts",
+    "escrow-fund-e2e.test.ts",
+    "escrow-release-e2e.test.ts",
+    "example.test.ts",
+    "fees.money.test.ts",
+    "hackathon-surface.test.ts",
+    "rate-limit.test.ts",
+    "rls.integration.test.ts",
+    "self-offer-guard.test.ts",
+    "sender-binding.test.ts",
+    "setup.ts",
+    "signin-paths.test.ts",
+    "signin-recovery.test.ts"
+  ]
+}

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { DbAd } from "@/lib/types";
 import { MapPin } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -44,7 +44,7 @@ export const AdCard = ({ ad }: { ad: DbAd }) => {
           {/* Sold overlay */}
           {isSold && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="bg-background/90 backdrop-blur-sm text-foreground text-xs font-semibold px-3 py-1.5 rounded-full border border-border">
+              <span className="bg-background/90 backdrop-blur-xs text-foreground text-xs font-semibold px-3 py-1.5 rounded-full border border-border">
                 Sold
               </span>
             </div>

@@ -90,7 +90,7 @@ const AdminRoles = () => {
   }, [load]);
 
   const grant = async () => {
-    if (!email.trim()) return toast.error("Enter the account email");
+    if (!email.trim()) { toast.error("Enter the account email"); return; }
     setBusy(true);
     try {
       await callAdmin({ action: "grant", email: email.trim(), role });
@@ -120,7 +120,7 @@ const AdminRoles = () => {
   if (!address) {
     return (
       <Layout>
-        <div className="container max-w-lg py-20 text-center space-y-4">
+        <div className="w-full mx-auto px-8 max-w-lg py-20 text-center space-y-4">
           <ShieldCheck className="h-10 w-10 mx-auto text-muted-foreground" />
           <h1 className="text-2xl font-bold">Owner access only</h1>
           <p className="text-muted-foreground">
@@ -137,7 +137,7 @@ const AdminRoles = () => {
 
   return (
     <Layout>
-      <div className="container max-w-3xl py-10 space-y-6">
+      <div className="w-full mx-auto px-8 max-w-3xl py-10 space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -32,7 +32,7 @@ interface PurchaseRow {
   funded_at: string | null;
   released_at: string | null;
   created_at: string;
-  ad_title?: string;
+  ad_title?: string | undefined;
 }
 
 const STATUS_COLOR: Record<EscrowStatus, string> = {

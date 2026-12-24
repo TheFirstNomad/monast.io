@@ -49,12 +49,12 @@ export const ReportDialog = ({
 }: Props) => {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState(REASONS[targetType][0]);
+  const [reason, setReason] = useState<string>(REASONS[targetType][0] ?? "");
   const [details, setDetails] = useState("");
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
-    if (!user) return toast.error("Sign in to report");
+    if (!user) { toast.error("Sign in to report"); return; }
     setSaving(true);
     const { error } = await supabase.from("reports").insert({
       reporter_id: user.id,

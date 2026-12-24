@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "@/lib/router-compat";
 import { Plus, Package, LogOut, Sparkles, Banknote, Pencil, Wallet as WalletIcon, TrendingUp, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -53,7 +53,7 @@ const Dashboard = () => {
     const next = ad.listing_fee_paid_at ? "active" : "pending_fee";
     const { error } = await supabase.from("ads").update({ status: next }).eq("id", ad.id);
     setRelistingId(null);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setMyAds((list) => list.map((a) => (a.id === ad.id ? { ...a, status: next } : a)));
     if (next === "active") toast.success("Listing is live again");
     else navigate(`/publish/${ad.id}`);
@@ -257,7 +257,7 @@ const Dashboard = () => {
                     size="sm"
                     adId={ad.id}
                     images={ad.images}
-                    openEscrowId={lockedAds[ad.id]}
+                    openEscrowId={lockedAds[ad.id] ?? null}
                     onDeleted={() => setMyAds((list) => list.filter((a) => a.id !== ad.id))}
                   />
                 </div>

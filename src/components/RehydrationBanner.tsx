@@ -34,7 +34,7 @@ export const RehydrationBanner = () => {
   const cfg = configs[rehydrationStatus];
 
   return (
-    <div className={`flex items-center gap-2 px-4 py-2 text-sm border-b backdrop-blur-sm ${cfg.className}`}>
+    <div className={`flex items-center gap-2 px-4 py-2 text-sm border-b backdrop-blur-xs ${cfg.className}`}>
       {cfg.icon}
       <span className="flex-1">{cfg.text}</span>
       <button

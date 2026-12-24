@@ -18,8 +18,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { verifyUsdcTransfer } from "../../supabase/functions/_shared/tx-verify.ts";
 
-const URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL!;
-const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const URL = process.env["SUPABASE_URL"] || process.env["VITE_SUPABASE_URL"]!;
+const SERVICE = process.env["SUPABASE_SERVICE_ROLE_KEY"];
 
 const ARC_CHAIN_ID = 5042002;
 const ARC_USDC = "0x3600000000000000000000000000000000000000";

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Layout } from "@/components/Layout";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { supabase } from "@/integrations/supabase/client";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { AuthResolving } from "@/components/AuthResolving";
@@ -74,11 +74,11 @@ const Analytics = () => {
 
       const escrowMap: Record<string, { total: number; completed: number; revenue: number }> = {};
       for (const e of escrows ?? []) {
-        if (!escrowMap[e.ad_id]) escrowMap[e.ad_id] = { total: 0, completed: 0, revenue: 0 };
-        escrowMap[e.ad_id].total++;
+        const entry = (escrowMap[e.ad_id] ??= { total: 0, completed: 0, revenue: 0 });
+        entry.total++;
         if (e.status === "released") {
-          escrowMap[e.ad_id].completed++;
-          escrowMap[e.ad_id].revenue += Number(e.amount_usdc) * 0.975; // after 2.5% fee
+          entry.completed++;
+          entry.revenue += Number(e.amount_usdc) * 0.975; // after 2.5% fee
         }
       }
 
@@ -159,14 +159,14 @@ const Analytics = () => {
             <h2 className="font-semibold text-foreground mb-4">Revenue by listing</h2>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 40 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} angle={-30} textAnchor="end" interval={0} />
-                <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} angle={-30} textAnchor="end" interval={0} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
                 <Tooltip
-                  contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }}
+                  contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
                   formatter={(val: number) => [`${val} USDC`, "Revenue"]}
                 />
-                <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="revenue" fill="var(--primary)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

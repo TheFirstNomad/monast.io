@@ -1,0 +1,196 @@
+{
+ "functions": [
+  {
+   "name": "siwe-nonce",
+   "classification": "internal-only",
+   "signal": "called from src/hooks/useWallet.tsx; no auth, platform secrets only",
+   "outcome": "migrated"
+  },
+  {
+   "name": "ad-listing-fee",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "admin-disputes",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "agent-key-issue",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "circle-contract",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "circle-provision-wallet",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "circle-social",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "circle-transfer",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "escrow-cancel",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "escrow-confirm-funded",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "escrow-contract-sync",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "escrow-create",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "escrow-dispute",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "escrow-refund",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "escrow-release",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "pro-activate",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "promote-checkout",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "record-payment",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "siwe-verify",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "treasury-address",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "treasury-entity-ciphertext",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "treasury-provision",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "treasury-status",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "treasury-withdraw",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "wallet-link",
+   "classification": "internal-only",
+   "signal": "called only from src/; deferred to a follow-up batch (moves USDC or signs users in)",
+   "outcome": "left"
+  },
+  {
+   "name": "escrow-maintenance",
+   "classification": "cron target",
+   "signal": "net.http_post in supabase/migrations/20260807085530; cron job escrow-maintenance-15m",
+   "outcome": "left"
+  },
+  {
+   "name": "payout-reconcile",
+   "classification": "unknown",
+   "signal": "no internal call sites; shared-secret header check",
+   "outcome": "left"
+  },
+  {
+   "name": "mcp",
+   "classification": "MCP server",
+   "signal": "JSON-RPC handler; fixed URL documented for agents",
+   "outcome": "left"
+  },
+  {
+   "name": "agent-api",
+   "classification": "unknown",
+   "signal": "external agent callers with API keys at a fixed URL",
+   "outcome": "left"
+  },
+  {
+   "name": "agent-openapi",
+   "classification": "unknown",
+   "signal": "public OpenAPI spec at a fixed URL",
+   "outcome": "left"
+  },
+  {
+   "name": "admin-roles",
+   "classification": "unknown",
+   "signal": "raw fetch to the function URL with wallet-signed admin request",
+   "outcome": "left"
+  },
+  {
+   "name": "circle-proxy",
+   "classification": "custom response",
+   "signal": "retired stub, always returns 410",
+   "outcome": "left"
+  }
+ ]
+}

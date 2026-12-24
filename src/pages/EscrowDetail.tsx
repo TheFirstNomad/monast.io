@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "@/lib/router-compat";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -81,8 +81,8 @@ const EscrowDetail = () => {
       body: { escrow_id: escrow.id, ...body },
     });
     setAction(null);
-    if (error) return toast.error(error.message);
-    if (data?.error) return toast.error(data.error);
+    if (error) { toast.error(error.message); return; }
+    if (data?.error) { toast.error(data.error); return; }
     toast.success(`${label} successful`);
     setShowCancelForm(false);
     setReason("");

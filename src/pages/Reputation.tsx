@@ -161,7 +161,7 @@ const Reputation = () => {
             <input
               readOnly
               value={attestationUrl}
-              className="flex-1 h-10 px-3 rounded-lg bg-secondary border border-border text-sm text-foreground font-mono truncate focus:outline-none"
+              className="flex-1 h-10 px-3 rounded-lg bg-secondary border border-border text-sm text-foreground font-mono truncate focus:outline-hidden"
             />
             <Button variant="outline" size="icon" onClick={copyAttestation} aria-label="Copy link">
               {copied ? <Check className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}
