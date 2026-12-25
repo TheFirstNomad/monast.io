@@ -40,6 +40,9 @@ Deno.serve(async (req) => {
     if (!esc) return json({ error: "Escrow not found" }, 404);
     if (esc.buyer_id !== userId && esc.seller_id !== userId)
       return json({ error: "Not a participant" }, 403);
+    // Contract escrows are disputed on-chain; the server only mirrors them.
+    if (esc.settlement === "contract")
+      return json({ code: "contract_escrow", error: "This escrow is settled in the escrow contract. Open the dispute from the escrow page." }, 409);
     if (esc.status !== "funded") return json({ error: "Only funded escrows can be disputed" }, 400);
 
     const meta = { ...(esc.metadata ?? {}), dispute: { by: userId, reason, at: new Date().toISOString() } };

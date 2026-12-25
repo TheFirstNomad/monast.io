@@ -1,10 +1,10 @@
 // Agent API router - all marketplace actions exposed for AI agents.
 import {
   adjustAgentReputation, authenticateAgent, checkRateLimit, corsHeaders, json, logActivity,
-  recordAgentPayment, svcClient, todaySpendUsdc,
+  svcClient, todaySpendUsdc,
 } from "../_shared/agent-auth.ts";
 
-import { verifyUsdcTransfer } from "../_shared/tx-verify.ts";
+import { isAgentWalletProven } from "../_shared/agent-wallet.ts";
 import {
   createAgentEscrow, fundAgentEscrow, listAgentEscrows, releaseAgentEscrow,
 } from "../_shared/agent-escrow.ts";
@@ -26,6 +26,9 @@ Deno.serve(async (req) => {
 
   const agent = await authenticateAgent(req, svc);
   if (!agent) return json({ error: "invalid_api_key" }, 401);
+  if (!(await isAgentWalletProven(svc, agent.owner_user_id, agent.wallet_address))) {
+    return json({ code: "agent_wallet_not_verified", error: "This agent's wallet is not a verified wallet of its owner. Issue a new key with a linked wallet." }, 403);
+  }
 
   const rl = await checkRateLimit(svc, agent.id, route, method);
   if (!rl.ok) {
@@ -165,47 +168,9 @@ Deno.serve(async (req) => {
 
     // /payments POST - verified on-chain before recording.
     else if (route === "/payments" && method === "POST") {
-      if (!agent.owner_user_id) { status = 400; body = { error: "standalone agents cannot submit payments yet" }; }
-      else {
-        const b = await req.json().catch(() => ({}));
-        const adId = String(b?.ad_id ?? "");
-        const txHash = String(b?.tx_hash ?? "");
-        const chainId = Number(b?.chain_id);
-        if (!adId || !/^0x[0-9a-f]{64}$/i.test(txHash) || !Number.isFinite(chainId)) {
-          status = 400; body = { error: "ad_id, tx_hash and chain_id required" };
-        } else {
-          const { data: ad } = await svc.from("ads").select("id, seller_id, price_usdc").eq("id", adId).maybeSingle();
-          if (!ad) { status = 404; body = { error: "ad_not_found" }; }
-          else {
-            let expected = Number(ad.price_usdc);
-            const { data: accepted } = await svc.from("offers")
-              .select("amount_usdc").eq("ad_id", adId).eq("buyer_id", agent.owner_user_id).eq("status", "accepted").maybeSingle();
-            if (accepted) expected = Number(accepted.amount_usdc);
-            const { data: sellerProf } = await svc.from("profiles").select("wallet_address").eq("id", ad.seller_id).maybeSingle();
-            if (!sellerProf?.wallet_address) { status = 400; body = { error: "seller has no wallet on file" }; }
-            else {
-              const check = await verifyUsdcTransfer({
-                chainId, txHash,
-                expectedTo: sellerProf.wallet_address,
-                expectedAmountUsdc: expected,
-                expectedFrom: agent.wallet_address,
-              });
-              if (!check.ok) { status = 400; body = { error: `payment verification failed: ${check.error}` }; }
-              else {
-                // Spend cap, payment insert, sold flag and reputation all in
-                // one transaction, so the daily cap cannot be raced.
-                const res = await recordAgentPayment(svc, {
-                  agentId: agent.id, adId, sellerId: ad.seller_id, buyerId: agent.owner_user_id,
-                  amountUsdc: expected, txHash, chainId,
-                });
-                status = res.status; body = res.body;
-              }
-            }
-          }
-        }
-      }
+      status = 410;
+      body = { code: "direct_pay_retired", error: "Direct pay is retired. Open an escrow with POST /escrows, then POST /escrows/:id/fund." };
     }
-
 
     // /escrows GET - every escrow this agent's user is party to.
     else if (route === "/escrows" && method === "GET") {
@@ -225,6 +190,7 @@ Deno.serve(async (req) => {
           buyerId: agent.owner_user_id,
           adId: String(b?.ad_id ?? ""),
           chainId: b?.chain_id !== undefined ? Number(b.chain_id) : undefined,
+          maxSpendUsdcPerDay: Number(agent.max_spend_usdc_per_day),
         });
         status = res.status; body = res.body;
       }

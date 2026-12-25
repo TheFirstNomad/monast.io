@@ -12,3 +12,8 @@
 - [x] Upgrade the app to TanStack Start (all 37 pages, styles, tests, wallet sign-in nonce service moved).
 - [ ] Move the remaining 24 app-only backend functions into the app in a follow-up batch; waits on the upgrade being published and checked with real wallets.
 - [ ] Listing page price/share row is wider than small phone screens (present before the upgrade in unpublished code).
+- [x] Security list item 1: agent wallets must be proven.
+- [x] Security list item 2: contract listing ID is server-only.
+- [x] Security list item 3: direct pay retired, agent spend cap enforced when an escrow opens.
+- [ ] Security list item 4: agent and dispute parts done; refusing contract listings in escrow-create waits on the owner's answer (it would block all contract purchases).
+- [ ] Security list items 5 to 8 (siwe-verify, tx-verify notBeforeMs, Google sign-in hardening, report) not started. List: /mnt/user-uploads/projects/d2d1dc1a-7348-4a69-a3a0-4d98cd4e30c4/Please_make_the_changes_below_in_this_order._pasted.md

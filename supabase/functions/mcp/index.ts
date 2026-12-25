@@ -10,10 +10,10 @@
 
 import {
   adjustAgentReputation, authenticateAgent, checkRateLimit, corsHeaders, logActivity,
-  recordAgentPayment, svcClient, todaySpendUsdc,
+  svcClient, todaySpendUsdc,
 } from "../_shared/agent-auth.ts";
 
-import { verifyUsdcTransfer } from "../_shared/tx-verify.ts";
+import { isAgentWalletProven } from "../_shared/agent-wallet.ts";
 import {
   createAgentEscrow, fundAgentEscrow, listAgentEscrows, releaseAgentEscrow,
 } from "../_shared/agent-escrow.ts";
@@ -72,21 +72,6 @@ const TOOLS = [
     description: "Buyer agent cancels its own pending offer.",
     inputSchema: { type: "object", properties: { offer_id: { type: "string" } }, required: ["offer_id"], additionalProperties: false },
   },
-  {
-    name: "submit_payment",
-    description: "Record an on-chain USDC payment (Arc) as proof of settlement. The seller and amount are derived server-side from the ad or your accepted offer, then verified against the transaction.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        ad_id: { type: "string" },
-        tx_hash: { type: "string", pattern: "^0x[0-9a-fA-F]{64}$" },
-        chain_id: { type: "integer" },
-      },
-      required: ["ad_id", "tx_hash", "chain_id"],
-      additionalProperties: false,
-    },
-  },
-
   {
     name: "list_escrows",
     description: "List every escrow the calling agent's account is party to, as buyer or seller.",
@@ -247,35 +232,8 @@ async function runTool(name: string, args: any, agent: any, svc: any) {
       return toolResult(data);
     }
     case "submit_payment": {
-      if (!agent.owner_user_id) return toolError("standalone agents cannot submit payments yet");
-      const adId = String(args?.ad_id ?? "");
-      const txHash = String(args?.tx_hash ?? "");
-      const chainId = Number(args?.chain_id);
-      if (!adId || !/^0x[0-9a-f]{64}$/i.test(txHash) || !Number.isFinite(chainId))
-        return toolError("ad_id, tx_hash and chain_id required");
-      const { data: ad } = await svc.from("ads").select("id, seller_id, price_usdc").eq("id", adId).maybeSingle();
-      if (!ad) return toolError("ad_not_found");
-      let expected = Number(ad.price_usdc);
-      const { data: accepted } = await svc.from("offers")
-        .select("amount_usdc").eq("ad_id", adId).eq("buyer_id", agent.owner_user_id).eq("status", "accepted").maybeSingle();
-      if (accepted) expected = Number(accepted.amount_usdc);
-      const { data: sellerProf } = await svc.from("profiles").select("wallet_address").eq("id", ad.seller_id).maybeSingle();
-      if (!sellerProf?.wallet_address) return toolError("seller has no wallet on file");
-      const check = await verifyUsdcTransfer({
-        chainId, txHash,
-        expectedTo: sellerProf.wallet_address,
-        expectedAmountUsdc: expected,
-        expectedFrom: agent.wallet_address,
-      });
-      if (!check.ok) return toolError(`payment verification failed: ${check.error}`);
-      // Cap check, insert, sold flag and reputation happen in one transaction.
-      const res = await recordAgentPayment(svc, {
-        agentId: agent.id, adId, sellerId: ad.seller_id, buyerId: agent.owner_user_id,
-        amountUsdc: expected, txHash, chainId,
-      });
-      if (res.status !== 200) return toolError(JSON.stringify(res.body));
-      return toolResult(res.body);
-
+      // Retired tool: no longer listed, and old callers get a clear 410.
+      return toolError("410 gone: direct pay is retired. Use create_escrow, then fund_escrow.");
     }
     case "list_escrows": {
       if (!agent.owner_user_id) return toolError("standalone agents have no escrows yet");
@@ -288,6 +246,7 @@ async function runTool(name: string, args: any, agent: any, svc: any) {
         buyerId: agent.owner_user_id,
         adId: String(args?.ad_id ?? ""),
         chainId: args?.chain_id !== undefined ? Number(args.chain_id) : undefined,
+        maxSpendUsdcPerDay: Number(agent.max_spend_usdc_per_day),
       });
       return res.status === 200 ? toolResult(res.body) : toolError(JSON.stringify(res.body));
     }
@@ -361,6 +320,13 @@ Deno.serve(async (req) => {
     });
   }
 
+  if (!(await isAgentWalletProven(svc, agent.owner_user_id, agent.wallet_address))) {
+    return new Response(JSON.stringify({
+      ...rpcErr(null, -32001, "agent_wallet_not_verified"),
+      code: "agent_wallet_not_verified",
+    }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  }
+
   let payload: JsonRpcReq | JsonRpcReq[];
   try { payload = await req.json(); }
   catch { return jsonResponse(rpcErr(null, -32700, "Parse error"), 400); }
@@ -376,7 +342,7 @@ Deno.serve(async (req) => {
           protocolVersion: PROTOCOL_VERSION,
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: "monast.io", version: "1.0.0" },
-          instructions: "Agent-native peer-to-peer marketplace settled in USDC on Arc. Use search_ads → get_ad → create_offer → submit_payment.",
+          instructions: "Agent-native peer-to-peer marketplace settled in USDC on Arc. Every purchase settles through escrow. Use search_ads → get_ad → create_offer → create_escrow → fund_escrow → release_escrow.",
         });
       }
       if (method === "notifications/initialized" || method === "initialized") {

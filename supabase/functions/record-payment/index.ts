@@ -20,6 +20,11 @@ function json(body: unknown, status = 200) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  // Direct pay is retired: every purchase settles through escrow. The code
+  // below is kept for reference and no longer runs.
+  if (req.method === "POST") {
+    return json({ code: "direct_pay_retired", error: "Direct payments are no longer available. Buy this listing with escrow." }, 410);
+  }
 
   const url = Deno.env.get("SUPABASE_URL")!;
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;

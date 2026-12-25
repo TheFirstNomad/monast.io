@@ -32,6 +32,23 @@ async function buyerWallets(svc: any, userId: string): Promise<string[]> {
   return [data?.wallet_address, data?.circle_wallet_address].filter(Boolean) as string[];
 }
 
+/**
+ * What the agent's user has committed today (UTC): recorded payments, as the
+ * retired direct-pay check counted, plus escrows opened today that are still
+ * open or completed. Cancelled and refunded escrows do not count.
+ */
+export async function agentSpentTodayUsdc(svc: any, buyerId: string): Promise<number> {
+  const start = new Date(); start.setUTCHours(0, 0, 0, 0);
+  const since = start.toISOString();
+  const [{ data: pays }, { data: escs }] = await Promise.all([
+    svc.from("payments").select("amount_usdc").eq("buyer_id", buyerId).gte("created_at", since),
+    svc.from("escrows").select("amount_usdc").eq("buyer_id", buyerId).gte("created_at", since)
+      .in("status", ["created", "funded", "disputed", "released"]),
+  ]);
+  const sum = (rows: any[] | null) => (rows ?? []).reduce((t, r) => t + Number(r.amount_usdc || 0), 0);
+  return sum(pays) + sum(escs);
+}
+
 /** List every escrow the agent's user is party to, newest first. */
 export async function listAgentEscrows(svc: any, userId: string): Promise<AgentEscrowResult> {
   const { data, error } = await svc
@@ -51,7 +68,7 @@ export async function listAgentEscrows(svc: any, userId: string): Promise<AgentE
  */
 export async function createAgentEscrow(
   svc: any,
-  args: { buyerId: string; adId: string; chainId?: number },
+  args: { buyerId: string; adId: string; chainId?: number; maxSpendUsdcPerDay?: number },
 ): Promise<AgentEscrowResult> {
   const adId = String(args.adId ?? "");
   if (!adId) return fail(400, "ad_id required");
@@ -59,10 +76,12 @@ export async function createAgentEscrow(
 
   const { data: ad } = await svc
     .from("ads")
-    .select("id, seller_id, price_usdc, status")
+    .select("id, seller_id, price_usdc, status, onchain_listing_id")
     .eq("id", adId)
     .maybeSingle();
   if (!ad) return fail(404, "ad_not_found");
+  // Contract listings settle in the escrow contract, never in the treasury.
+  if (ad.onchain_listing_id) return fail(409, "This listing is settled in the escrow contract.");
   if (ad.seller_id === args.buyerId) return fail(400, "cannot buy your own listing");
   if (ad.status !== "active") return fail(409, `listing is ${ad.status}`);
 
@@ -92,6 +111,17 @@ export async function createAgentEscrow(
     .maybeSingle();
   if (existing) {
     return ok({ escrow: existing, reused: true, deposit_address: treasury.address, chain_id: existing.chain_id });
+  }
+
+  // Daily spend cap, checked when the agent commits to a purchase.
+  if (args.maxSpendUsdcPerDay !== undefined) {
+    const spent = await agentSpentTodayUsdc(svc, args.buyerId);
+    if (spent + amount > Number(args.maxSpendUsdcPerDay)) {
+      return fail(402, "spend_cap_exceeded", {
+        spent_today_usdc: spent,
+        max_spend_usdc_per_day: Number(args.maxSpendUsdcPerDay),
+      });
+    }
   }
 
   const { data: inserted, error } = await svc
@@ -138,9 +168,12 @@ export async function fundAgentEscrow(
     throw e;
   }
 
-  // Any wallet the agent's user legitimately controls may be the sender.
+  // Only wallets the agent's user has proven may be the sender. The agent's own
+  // declared wallet counts only when it is one of those.
   const senders = await buyerWallets(svc, args.buyerId);
-  if (args.agentWallet) senders.push(args.agentWallet);
+  if (args.agentWallet && !senders.some((s) => s.toLowerCase() === args.agentWallet!.toLowerCase())) {
+    return fail(403, "agent wallet is not a verified wallet of its owner", { code: "agent_wallet_not_verified" });
+  }
   const unique = Array.from(new Set(senders.map((s) => s.toLowerCase())));
 
   let verify: any = { ok: false, error: "no wallet on file for this buyer" };

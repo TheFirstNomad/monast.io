@@ -2,6 +2,7 @@
 // Returns the plain key ONCE; only the SHA-256 hash is stored.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { corsHeaders, json, svcClient, generateApiKey, sha256Hex } from "../_shared/agent-auth.ts";
+import { isAgentWalletProven } from "../_shared/agent-wallet.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -36,6 +37,13 @@ Deno.serve(async (req) => {
   const hash = await sha256Hex(key);
 
   const svc = svcClient();
+  // The agent may only use a wallet its owner has already proven.
+  if (!(await isAgentWalletProven(svc, userId, walletAddress))) {
+    return json({
+      code: "agent_wallet_not_verified",
+      error: "This wallet is not linked to your account. Use the wallet you signed in with or your Monast wallet.",
+    }, 400);
+  }
   const { data, error } = await svc.from("agents").insert({
     owner_user_id: userId,
     kind: "delegated",

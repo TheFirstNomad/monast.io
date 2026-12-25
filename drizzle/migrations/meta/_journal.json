@@ -92,6 +92,13 @@
       "when": 1797864257740,
       "tag": "0012_hidden_review_profiles_and_self_offers",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798208409477,
+      "tag": "0013_protect_onchain_listing_id",
+      "breakpoints": true
     }
   ]
 }
