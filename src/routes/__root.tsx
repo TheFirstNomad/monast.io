@@ -14,6 +14,7 @@ import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { SSR_STUB } from "@/lib/ssrStub";
 import { RouteFallback } from "@/components/RouteFallback";
 import { SITE_DESCRIPTION, SITE_SHARE_IMAGE, SITE_TITLE } from "@/lib/siteMetadata";
+import { pageMetaFor, SITE_ORIGIN } from "@/lib/pageMeta";
 
 // ported from main.tsx / App.tsx: ThemeProvider, Web3Provider, ErrorBoundary,
 // TooltipProvider, toasters, GlobalSeo, AuthProvider, WalletProvider and
@@ -50,35 +51,45 @@ const THEME_BOOTSTRAP = `try{document.documentElement.classList.toggle("dark",lo
 const SHARE_IMAGE_ALT = "Official Monast emblem and name";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1.0" },
-      { httpEquiv: "Content-Security-Policy", content: CONTENT_SECURITY_POLICY },
-      { name: "referrer", content: "strict-origin-when-cross-origin" },
-      { title: SITE_TITLE },
-      { name: "description", content: SITE_DESCRIPTION },
-      { name: "author", content: "monast.io" },
-      { property: "og:type", content: "website" },
-      { property: "og:title", content: SITE_TITLE },
-      { property: "og:description", content: SITE_DESCRIPTION },
-      { property: "og:image", content: SITE_SHARE_IMAGE },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: SHARE_IMAGE_ALT },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: SITE_TITLE },
-      { name: "twitter:description", content: SITE_DESCRIPTION },
-      { name: "twitter:image", content: SITE_SHARE_IMAGE },
-      { name: "twitter:image:alt", content: SHARE_IMAGE_ALT },
-      { name: "theme-color", content: "#0B0D10" },
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      { rel: "icon", type: "image/png", href: "/favicon.png" },
-    ],
-    scripts: [{ children: THEME_BOOTSTRAP }],
-  }),
+  head: ({ matches }) => {
+    // Public pages get their own title, description and canonical link in the
+    // server HTML (see src/lib/pageMeta.ts); every other path keeps the site defaults.
+    const page = pageMetaFor(matches[matches.length - 1]?.pathname ?? "/");
+    const title = page?.title ?? SITE_TITLE;
+    const description = page?.description ?? SITE_DESCRIPTION;
+    const url = page ? `${SITE_ORIGIN}${page.path}` : undefined;
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1.0" },
+        { httpEquiv: "Content-Security-Policy", content: CONTENT_SECURITY_POLICY },
+        { name: "referrer", content: "strict-origin-when-cross-origin" },
+        { title },
+        { name: "description", content: description },
+        { name: "author", content: "monast.io" },
+        { property: "og:type", content: "website" },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        ...(url ? [{ property: "og:url", content: url }] : []),
+        { property: "og:image", content: SITE_SHARE_IMAGE },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:image:alt", content: SHARE_IMAGE_ALT },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        { name: "twitter:image", content: SITE_SHARE_IMAGE },
+        { name: "twitter:image:alt", content: SHARE_IMAGE_ALT },
+        { name: "theme-color", content: "#0B0D10" },
+      ],
+      links: [
+        { rel: "stylesheet", href: appCss },
+        { rel: "icon", type: "image/png", href: "/favicon.png" },
+        ...(url ? [{ rel: "canonical", href: url }] : []),
+      ],
+      scripts: [{ children: THEME_BOOTSTRAP }],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFound,

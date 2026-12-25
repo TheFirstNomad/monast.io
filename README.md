@@ -37,36 +37,29 @@ Monast is the everything-marketplace powered by the Arc network. Crypto, NFTs, s
 
 ## Smart Contracts
 
-### MonastEscrowV2 — Live on Arc Mainnet
-The current production escrow contract.
+### MonastEscrowV3 — Live on Arc Mainnet
+The production escrow contract, behind an upgradeable proxy.
 
 | Property | Value |
 |---|---|
-| Address | `0xcA19dF99563fe93c6172463E4B66a3DCF2cf1eBA` |
+| Proxy (use this address) | `0xcA19dF99563fe93c6172463E4B66a3DCF2cf1eBA` |
+| Implementation | `0x52f9527923FA449cd4e1D66319F1C27bbF5482F6` (version 3.0.0) |
 | Chain | Arc Mainnet (Chain ID 5042) |
 | Standard | Solidity 0.8.28, EVM Paris |
 | Platform fee | 2.5% (250 bps) |
 | Listing fee | 0.15 USDC |
 | Auto-release | 72 hours after seller marks ready |
-| Audit | 2 rounds, all findings fixed |
-
-Key features: EIP-712 signed off-chain offers, listing fees, 72h auto-release, multi-quantity slots, spotlight fees, token rescue with accounting guard, `Ownable2Step`, `SafeERC20`, `ReentrancyGuard`.
-
-### MonastEscrowV3 — Parked, Mainnet-ready
-A production-grade upgrade written, audited, and tested — not yet deployed. Awaiting redeployment from the owner's wallet after independent third-party audit.
-
-| Property | Value |
-|---|---|
-| Implementation | `0xa24d596a21c138693652616655010063b30dda3c` (Arc Testnet) |
 | Upgradeability | UUPS proxy + 48h upgrade timelock |
-| Roles | 5 separate roles (Admin, Pauser, Arbitrator, FeeManager, Rescuer) |
-| Offer signing | EIP-712 with nonce + deadline (replay-proof) |
-| Wallet support | ERC-1271 (Safe multisigs, Circle Modular Wallets) |
-| Value flows | Full pull-payment pattern — zero push-transfer risk |
+| Roles | 5 separate roles (Admin, Pauser, Arbitrator, FeeManager, Rescuer), split across two wallets |
+| Offer signing | EIP-712 with nonce + deadline |
+| Wallet support | ERC-1271 (Safe multisigs, smart wallets) |
+| Value flows | Pull-payment for escrow payouts and refunds |
 | Accounting | `totalEscrowed + totalPendingWithdrawals` guard on rescue |
-| Test suite | 79/79 Foundry tests pass, invariant fuzzing (256 runs) |
-| Slither | 0 Medium/High findings |
-| Audits | 3 rounds max-severity + functional audit, all findings fixed |
+| Test suite | 79/79 Foundry tests pass, invariant fuzzing |
+| Slither | Only the documented timestamp finding |
+| Audits | 3 rounds max-severity + functional review, all findings fixed |
+
+Older contracts (V1, V2) are parked on Arc Testnet and unused.
 
 ---
 
@@ -188,19 +181,19 @@ A production-grade upgrade written, audited, and tested — not yet deployed. Aw
 
 ## Smart Contract Security
 
-MonastEscrowV3 (parked, ready for mainnet) passed:
+MonastEscrowV3 (live on Arc Mainnet) passed:
 - 3 rounds of max-severity automated security review (solidity-auditor + functional-auditor in parallel)
 - Slither static analysis (0 Medium/High findings; timestamp Low documented as acceptable)
 - 79/79 Foundry unit tests including fuzz invariants
 - All 7 findings from audit rounds 1-3 fixed before test run
 
 Key security properties of V3:
-- **No single point of failure**: 5 roles, each held by a separate key
+- **Split authority**: 5 roles divided across two wallets, so no single key holds every power
 - **No frozen funds**: pull-payment pattern on all value flows; `withdraw()` always callable
 - **No replay attacks**: EIP-712 offers include nonce + deadline
 - **No upgrade surprise**: 48h timelock on all upgrades, cancellable by admin
 - **No rescue drain**: `rescuable = balance - totalEscrowed - totalPendingWithdrawals`
-- **EIP-7201 namespaced storage**: upgrade-safe storage layout
+- **Namespaced storage**: upgrade-safe storage layout
 
 ---
 
@@ -213,8 +206,14 @@ bun install
 # Dev server
 bun run dev
 
-# Typecheck
-bun run check
+# Lint
+bun run lint
+
+# Tests
+bun run test
+
+# Production build
+bun run build
 
 # Smart contracts (requires Foundry)
 forge build
@@ -225,8 +224,8 @@ forge test -vv
 
 ## Roadmap
 
-- Deploy MonastEscrowV3 from owner wallet on Arc Mainnet after third-party audit
-- Transfer V2 contract ownership to owner's Gnosis Safe multisig
+- Move contract admin to a Safe multisig and give the arbitrator its own key
+- Upgrade to V3.1 (dispute deadline, payout-address and spotlight-fee fixes)
 - Agent selling endpoints (`POST /ads`, listing fee payment via agent API)
 - Onchain reputation scores anchored to escrow completion history
 - Arc Mainnet USDC bridge from other chains via CCTP

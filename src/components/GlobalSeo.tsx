@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "react";
 import { useLocation } from "@/lib/router-compat";
 import { applyBrandMetadata, SITE_TITLE } from "@/lib/siteMetadata";
+import { pageMetaFor } from "@/lib/pageMeta";
 
 const PAGE_NAMES: Record<string, string> = {
   auth: "Sign in", messages: "Messages", transactions: "Transactions",
@@ -23,7 +24,10 @@ export const GlobalSeo = () => {
   useLayoutEffect(() => {
     const section = pathname.split("/")[1] ?? "";
     const name = PAGE_NAMES[section];
-    applyBrandMetadata(pathname === "/" ? SITE_TITLE : `${name ?? "Page not found"} | Monast`);
+    applyBrandMetadata(
+      pathname === "/" ? SITE_TITLE : `${name ?? "Page not found"} | Monast`,
+      pageMetaFor(pathname)?.description,
+    );
   }, [pathname]);
   return null;
 };
