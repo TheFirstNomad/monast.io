@@ -60,6 +60,7 @@ Deno.serve(async (req) => {
 
   const check = await verifyUsdcTransfer({
     chainId, txHash, expectedTo: treasury, expectedAmountUsdc: PRO_PRICE_USDC, expectedFrom: from,
+    notBeforeMs: Date.now() - 60 * 60 * 1000,
   });
   if (!check.ok) return json({ error: `payment verification failed: ${check.error}` }, 400);
 

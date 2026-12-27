@@ -78,6 +78,7 @@ Deno.serve(async (req) => {
       expectedTo: treasury.address,
       expectedAmountUsdc: Number(esc.amount_usdc),
       expectedFrom: buyerProfile?.wallet_address ?? buyerProfile?.circle_wallet_address ?? undefined,
+      notBeforeMs: new Date(esc.created_at).getTime(),
     });
     if (!verify.ok) {
       // "Not deep enough yet" is a wait state, not a rejection: 202 lets the

@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     if (!rl.ok) return json(rateLimitBody(rl), 429);
     const { data: ad } = await admin
       .from("ads")
-      .select("id, seller_id, status, listing_fee_usdc, listing_fee_paid_at")
+      .select("id, seller_id, status, listing_fee_usdc, listing_fee_paid_at, created_at")
       .eq("id", adId)
       .maybeSingle();
     if (!ad) return json({ error: "Ad not found" }, 404);
@@ -97,6 +97,7 @@ Deno.serve(async (req) => {
       expectedTo: revenue.address,
       expectedAmountUsdc: expectedFee,
       expectedFrom: sellerProfile?.wallet_address ?? sellerProfile?.circle_wallet_address ?? undefined,
+      notBeforeMs: new Date(ad.created_at).getTime(),
     });
     if (!verify.ok) return json({ error: `On-chain verify failed: ${verify.error}` }, 400);
 

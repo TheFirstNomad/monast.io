@@ -15,5 +15,7 @@
 - [x] Security list item 1: agent wallets must be proven.
 - [x] Security list item 2: contract listing ID is server-only.
 - [x] Security list item 3: direct pay retired, agent spend cap enforced when an escrow opens.
-- [ ] Security list item 4: agent and dispute parts done; refusing contract listings in escrow-create waits on the owner's answer (it would block all contract purchases).
-- [ ] Security list items 5 to 8 (siwe-verify, tx-verify notBeforeMs, Google sign-in hardening, report) not started. List: /mnt/user-uploads/projects/d2d1dc1a-7348-4a69-a3a0-4d98cd4e30c4/Please_make_the_changes_below_in_this_order._pasted.md
+- [x] Security list item 4: agents and disputes cannot mix custody; the escrow-create part skipped at the owner's request.
+- [x] Security list item 5: wallet sign-in no longer accepts local hosts or resets another account's password.
+- [x] Security list item 6: payments older than the listing, escrow or the last hour are rejected.
+- [ ] Security list items 7 and 8 (Google sign-in hardening, report) not started. List: /mnt/user-uploads/projects/d2d1dc1a-7348-4a69-a3a0-4d98cd4e30c4/Please_make_the_changes_below_in_this_order._pasted.md

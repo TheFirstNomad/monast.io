@@ -119,6 +119,7 @@ Deno.serve(async (req) => {
     expectedTo: revenue.address,
     expectedAmountUsdc: conf.price,
     expectedFrom: buyerProfile?.wallet_address ?? buyerProfile?.circle_wallet_address ?? undefined,
+    notBeforeMs: Date.now() - 60 * 60 * 1000,
   });
   if (!check.ok) return json({ error: `payment verification failed: ${check.error}` }, 400);
 

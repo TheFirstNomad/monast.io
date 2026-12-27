@@ -74,6 +74,10 @@ export interface VerifyArgs {
   expectedTo: string;
   expectedAmountUsdc: number;
   expectedFrom?: string;
+  /** When set, a transfer mined in a block older than this time (ms since
+   *  epoch) is rejected, so a payment made before the thing it pays for
+   *  existed cannot be replayed. */
+  notBeforeMs?: number;
 }
 
 export interface VerifyResult {
@@ -123,6 +127,20 @@ export async function verifyUsdcTransfer(args: VerifyArgs): Promise<VerifyResult
       requiredConfirmations: required,
       error: `waiting for confirmations (${confirmations}/${required})`,
     };
+  }
+
+  if (args.notBeforeMs !== undefined) {
+    if (!Number.isFinite(args.notBeforeMs)) return { ok: false, error: "invalid payment time limit" };
+    let blockMs: number;
+    try {
+      const block = await rpc(chain.rpc, "eth_getBlockByNumber", [receipt.blockNumber, false]);
+      blockMs = Number(BigInt(block?.timestamp)) * 1000;
+    } catch (e) {
+      return { ok: false, error: `could not read block time: ${(e as Error).message}` };
+    }
+    if (!Number.isFinite(blockMs) || blockMs < args.notBeforeMs) {
+      return { ok: false, error: "transaction is older than this payment request" };
+    }
   }
 
   const expectedToLower = args.expectedTo.toLowerCase();

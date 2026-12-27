@@ -184,6 +184,7 @@ export async function fundAgentEscrow(
       expectedTo: treasury.address,
       expectedAmountUsdc: Number(esc.amount_usdc),
       expectedFrom: from,
+      notBeforeMs: new Date(esc.created_at).getTime(),
     });
     if (verify.ok || verify.pending) break;
   }

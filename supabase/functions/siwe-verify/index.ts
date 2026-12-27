@@ -14,9 +14,6 @@ const ALLOWED_HOSTS = new Set([
   "monast.io",
   "www.monast.io",
   "monast-secure-swap.lovable.app",
-  "localhost",
-  "localhost:8080",
-  "127.0.0.1:8080",
 ]);
 
 // The stable ID of THIS project only, supplied as a backend secret. A wildcard
@@ -150,6 +147,13 @@ Deno.serve(async (req) => {
     }
 
 
+    const anonClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+    );
+    type Session = { access_token: string; refresh_token: string };
+    let session: Session | null = null;
+
     if (!userId) {
       const { data: created, error: createErr } = await supabase.auth.admin.createUser({
         email,
@@ -160,9 +164,33 @@ Deno.serve(async (req) => {
       if (createErr) throw createErr;
       userId = created.user!.id;
     } else {
-      // Reset password so we can sign in deterministically
-      const { error: updErr } = await supabase.auth.admin.updateUserById(userId, { password });
-      if (updErr) throw updErr;
+      // The wallet may be linked to an account that signs in another way
+      // (e.g. Google). Never reset that account's password: sign into it with
+      // a one-time admin link instead, as circle-social does.
+      const { data: found, error: getErr } = await supabase.auth.admin.getUserById(userId);
+      if (getErr || !found?.user) throw getErr ?? new Error("Account not found");
+      const existingEmail = (found.user.email ?? "").toLowerCase();
+      if (existingEmail !== email) {
+        if (!existingEmail) throw new Error("This account cannot sign in with a wallet");
+        const { data: link, error: linkErr } = await supabase.auth.admin.generateLink({
+          type: "magiclink",
+          email: existingEmail,
+        });
+        const tokenHash = (link?.properties as { hashed_token?: string } | null)?.hashed_token;
+        if (linkErr || !tokenHash || link?.user?.id !== userId) {
+          throw new Error("Could not start the session");
+        }
+        const { data: otp, error: otpErr } = await anonClient.auth.verifyOtp({
+          type: "magiclink",
+          token_hash: tokenHash,
+        });
+        if (otpErr || !otp?.session) throw new Error("Could not start the session");
+        session = otp.session;
+      } else {
+        // Wallet-only account: reset its internal password to sign in.
+        const { error: updErr } = await supabase.auth.admin.updateUserById(userId, { password });
+        if (updErr) throw updErr;
+      }
     }
 
     // Make sure wallet_address is mirrored on profile
@@ -171,21 +199,20 @@ Deno.serve(async (req) => {
       .update({ wallet_address: address })
       .eq("id", userId);
 
-    // Mint a session by signing in with the just-set password
-    const anonClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-    );
-    const { data: signIn, error: signInErr } = await anonClient.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (signInErr) throw signInErr;
+    if (!session) {
+      // Mint a session by signing in with the just-set password
+      const { data: signIn, error: signInErr } = await anonClient.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (signInErr || !signIn.session) throw signInErr ?? new Error("Could not start the session");
+      session = signIn.session;
+    }
 
     return new Response(
       JSON.stringify({
-        access_token: signIn.session!.access_token,
-        refresh_token: signIn.session!.refresh_token,
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
         address,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
