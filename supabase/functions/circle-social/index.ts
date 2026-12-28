@@ -14,6 +14,16 @@ import { statusFromError } from "../_shared/http-error.ts";
 import { circleBlockchainId, defaultArcChainId } from "../_shared/arc-chains.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
+import { checkBucketRateLimit, rateLimitBody } from "../_shared/user-rate-limit.ts";
+import {
+  type CircleWallet,
+  clientIp,
+  isValidDeviceId,
+  pickActiveWallet,
+  slimWallets,
+  SOCIAL_DEVICE_LIMIT_PER_MINUTE,
+  SOCIAL_IP_LIMIT_PER_MINUTE,
+} from "../_shared/circle-social-guards.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -58,12 +68,19 @@ async function archivePreviousWallet(admin: any, userId: string, newAddress: str
       address: old,
       circle_wallet_id: prof?.circle_wallet_id ?? null,
       kind: "email_circle",
-      chain_id: 5042002,
-      label: "Previous wallet (test network)",
+      chain_id: null,
+      label: "Previous wallet",
       is_primary: false,
     },
     { onConflict: "user_id,address" },
   );
+}
+
+class CircleError extends Error {
+  constructor(public path: string, public status: number, public code: string) {
+    super(`Circle ${path} ${status} code ${code}`);
+    this.name = "CircleError";
+  }
 }
 
 async function circle(path: string, init: RequestInit = {}) {
@@ -76,7 +93,12 @@ async function circle(path: string, init: RequestInit = {}) {
     },
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`Circle ${path} ${res.status}: ${JSON.stringify(body)}`);
+  if (!res.ok) {
+    // Only the path, status and provider code are safe to log or relay.
+    const code = String((body as { code?: number | string })?.code ?? "unknown");
+    console.error(`Circle ${path} ${res.status} code ${code}`);
+    throw new CircleError(path, res.status, code);
+  }
   return body;
 }
 
@@ -85,6 +107,90 @@ function json(body: unknown, status = 200) {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+const walletsUnavailable = () =>
+  json(
+    {
+      error: "We could not reach your wallet just now. Please try again.",
+      code: "wallet_lookup_failed",
+      retryable: true,
+    },
+    502,
+  );
+
+/** Reads the caller's Circle wallets; null means the lookup failed (retry). */
+async function fetchWallets(userToken: string): Promise<CircleWallet[] | null> {
+  try {
+    const res = await circle("/wallets", { method: "GET", headers: { "X-User-Token": userToken } });
+    return slimWallets(res?.data?.wallets);
+  } catch {
+    return null;
+  }
+}
+
+/** Proves the Circle session; null when Circle rejects the token. */
+async function fetchCircleUserId(userToken: string): Promise<string | null> {
+  try {
+    const me = await circle("/user", { method: "GET", headers: { "X-User-Token": userToken } });
+    return me?.data?.user?.id ?? me?.data?.id ?? null;
+  } catch (e) {
+    if (e instanceof CircleError && e.status >= 400 && e.status < 500) return null;
+    throw e;
+  }
+}
+
+/**
+ * Records every wallet, then points the profile at the one on the active Arc
+ * network that is LIVE. Returns it, or null when there is none yet.
+ */
+// deno-lint-ignore no-explicit-any
+async function saveWallets(admin: any, userId: string, wallets: CircleWallet[]) {
+  for (const w of wallets) {
+    await admin.from("user_wallets").upsert(
+      {
+        user_id: userId,
+        address: w.address.toLowerCase(),
+        circle_wallet_id: w.id,
+        kind: "email_circle",
+        chain_id: null,
+        label: w.blockchain,
+        is_primary: false,
+      },
+      { onConflict: "user_id,address" },
+    );
+  }
+  const active = pickActiveWallet(wallets, ACTIVE_BLOCKCHAIN);
+  if (!active) return null;
+  await archivePreviousWallet(admin, userId, active.address);
+  await admin
+    .from("profiles")
+    .update({ circle_wallet_address: active.address, circle_wallet_id: active.id })
+    .eq("id", userId);
+  return active;
+}
+
+/** 20 a minute per client IP and 5 a minute per device, per action. */
+// deno-lint-ignore no-explicit-any
+async function socialRateLimit(admin: any, req: Request, action: string, deviceId: string | null) {
+  const endpoint = `circle-social-${action}`;
+  const byIp = await checkBucketRateLimit(
+    admin,
+    `ip:${clientIp(req.headers)}:${endpoint}`,
+    endpoint,
+    SOCIAL_IP_LIMIT_PER_MINUTE,
+  );
+  if (!byIp.ok) return json(rateLimitBody(byIp), 429);
+  if (deviceId) {
+    const byDevice = await checkBucketRateLimit(
+      admin,
+      `device:${deviceId}:${endpoint}`,
+      endpoint,
+      SOCIAL_DEVICE_LIMIT_PER_MINUTE,
+    );
+    if (!byDevice.ok) return json(rateLimitBody(byDevice), 429);
+  }
+  return null;
 }
 
 Deno.serve(async (req) => {
@@ -97,7 +203,15 @@ Deno.serve(async (req) => {
     // ---- 1. Device token for the browser SDK -------------------------------
     if (action === "deviceToken") {
       const deviceId = String(payload?.deviceId ?? "").trim();
-      if (!deviceId || deviceId.length > 200) return json({ error: "deviceId is required" }, 400);
+      if (!isValidDeviceId(deviceId)) return json({ error: "A valid deviceId is required" }, 400);
+
+      const limited = await socialRateLimit(
+        createClient(SUPABASE_URL, SERVICE_ROLE),
+        req,
+        "deviceToken",
+        deviceId,
+      );
+      if (limited) return limited;
 
       const res = await circle("/users/social/token", {
         method: "POST",
@@ -123,11 +237,7 @@ Deno.serve(async (req) => {
       const { data: authData, error: authError } = await admin.auth.getUser(jwt);
       if (authError || !authData.user) return json({ error: "Invalid session" }, 401);
 
-      const me = await circle("/user", {
-        method: "GET",
-        headers: { "X-User-Token": userToken },
-      });
-      const circleUserId: string | undefined = me?.data?.user?.id ?? me?.data?.id;
+      const circleUserId = await fetchCircleUserId(userToken);
       if (!circleUserId) return json({ error: "Could not verify the Circle session" }, 401);
 
       const { data: profile } = await admin
@@ -139,36 +249,14 @@ Deno.serve(async (req) => {
         return json({ error: "Circle identity does not match this account" }, 403);
       }
 
-      const walletsRes = await circle("/wallets", {
-        method: "GET",
-        headers: { "X-User-Token": userToken },
-      });
-      const wallets = walletsRes?.data?.wallets ?? [];
-      if (wallets.length === 0) {
+      const wallets = await fetchWallets(userToken);
+      if (!wallets) return walletsUnavailable();
+
+      const active = await saveWallets(admin, authData.user.id, wallets);
+      if (!active) {
         return json({ error: "Arc wallet is not ready yet", code: "wallet_not_ready" }, 409);
       }
-
-      for (const wallet of wallets) {
-        await admin.from("user_wallets").upsert(
-          {
-            user_id: authData.user.id,
-            address: String(wallet.address).toLowerCase(),
-            circle_wallet_id: wallet.id,
-            kind: "email_circle",
-            chain_id: null,
-            label: wallet.blockchain,
-            is_primary: false,
-          },
-          { onConflict: "user_id,address" },
-        );
-      }
-      await archivePreviousWallet(admin, authData.user.id, wallets[0].address);
-      await admin
-        .from("profiles")
-        .update({ circle_wallet_address: wallets[0].address, circle_wallet_id: wallets[0].id })
-        .eq("id", authData.user.id);
-
-      return json({ status: "ready", wallets });
+      return json({ status: "ready", wallets: [active] });
     }
 
     // ---- 3. Finish social login: wallet + Supabase session -----------------
@@ -180,8 +268,11 @@ Deno.serve(async (req) => {
       const refreshToken = payload?.refreshToken ? String(payload.refreshToken) : null;
       // Circle's /users/token/refresh requires the deviceId the session was
       // minted with, so it is stored next to the refresh token.
-      const sessionDeviceId = payload?.deviceId ? String(payload.deviceId) : null;
+      const sessionDeviceId = payload?.deviceId ? String(payload.deviceId).trim() : null;
       if (!userToken) return json({ error: "userToken is required" }, 400);
+      if (sessionDeviceId && !isValidDeviceId(sessionDeviceId)) {
+        return json({ error: "A valid deviceId is required" }, 400);
+      }
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rawEmail)) {
         return json({ error: "A Google email is required" }, 400);
       }
@@ -189,15 +280,18 @@ Deno.serve(async (req) => {
         return json({ error: "Invalid email domain" }, 400);
       }
 
+      const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+      const limited = await socialRateLimit(admin, req, "complete", sessionDeviceId);
+      if (limited) return limited;
+
       // Proves the social login really happened and gives us Circle's user id.
-      const me = await circle("/user", {
-        method: "GET",
-        headers: { "X-User-Token": userToken },
-      });
-      const circleUserId: string | undefined = me?.data?.user?.id ?? me?.data?.id;
+      const circleUserId = await fetchCircleUserId(userToken);
       if (!circleUserId) return json({ error: "Could not verify the Circle session" }, 401);
 
-      const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+      // Read the wallets before touching any account: a failed lookup is a
+      // retryable outage, never proof that the user has no wallet.
+      const wallets = await fetchWallets(userToken);
+      if (!wallets) return walletsUnavailable();
 
       // Bind the account to the Circle identity, never to the request email
       // (Circle does not attest it). A returning Circle user always lands on
@@ -222,6 +316,9 @@ Deno.serve(async (req) => {
         const { data: created, error: createErr } = await admin.auth.admin.createUser({
           email: rawEmail,
           email_confirm: true,
+          // The address comes from the browser, not from a verified provider
+          // claim, so nothing may treat it as proof of who owns the mailbox.
+          user_metadata: { email_unverified: true },
         });
         if (createErr || !created?.user) {
           return json(
@@ -245,7 +342,7 @@ Deno.serve(async (req) => {
         email: rawEmail,
       });
       if (linkErr || !link?.user) {
-        return json({ error: linkErr?.message ?? "Could not start the session" }, 500);
+        return json({ error: "Could not start the session" }, 500);
       }
       const authUserId = link.user.id;
       if (authUserId !== (bound?.id ?? createdUserId)) {
@@ -261,6 +358,8 @@ Deno.serve(async (req) => {
             refresh_token: refreshToken,
             user_token: userToken,
             device_id: sessionDeviceId,
+            // Circle userTokens are valid for 60 minutes.
+            user_token_expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
             updated_at: new Date().toISOString(),
           },
           { onConflict: "user_id" },
@@ -288,35 +387,15 @@ Deno.serve(async (req) => {
         await admin.from("profiles").update({ circle_user_id: circleUserId }).eq("id", authUserId);
       }
 
-      // Wallet: reuse an existing one, otherwise start an SCA init challenge.
-      const walletsRes = await circle("/wallets", {
-        method: "GET",
-        headers: { "X-User-Token": userToken },
-      }).catch(() => ({ data: { wallets: [] } }));
-      const wallets = walletsRes?.data?.wallets ?? [];
-
+      // Wallet: reuse the live Arc wallet, otherwise start an SCA init challenge.
+      const active = await saveWallets(admin, authUserId, wallets);
+      if (active) {
+        return json({ status: "ready", tokenHash, email: rawEmail, wallets: [active] });
+      }
       if (wallets.length > 0) {
-        for (const w of wallets) {
-          await admin.from("user_wallets").upsert(
-            {
-              user_id: authUserId,
-              address: String(w.address).toLowerCase(),
-              circle_wallet_id: w.id,
-              kind: "email_circle",
-              chain_id: null,
-              label: w.blockchain,
-              is_primary: false,
-            },
-            { onConflict: "user_id,address" },
-          );
-        }
-        await archivePreviousWallet(admin, authUserId, wallets[0].address);
-        await admin
-          .from("profiles")
-          .update({ circle_wallet_address: wallets[0].address, circle_wallet_id: wallets[0].id })
-          .eq("id", authUserId);
-
-        return json({ status: "ready", tokenHash, email: rawEmail, wallets });
+        // Wallets exist but none is live on the active Arc network. Sign the
+        // user in without repointing the profile at a wallet that cannot pay.
+        return json({ status: "wallet_pending", tokenHash, email: rawEmail, wallets: [] });
       }
 
       let initRes: { data?: { challengeId?: string } } | null = null;
@@ -335,37 +414,17 @@ Deno.serve(async (req) => {
         // never-completed attempt (e.g. an interrupted login before a bug fix).
         // There's no new challenge to run in that case - re-check for a wallet
         // instead of treating this as a hard failure.
-        const msg = (e as Error).message;
-        if (!msg.includes("155106")) throw e;
+        if (!(e instanceof CircleError) || e.code !== "155106") throw e;
 
-        const retryWallets = await circle("/wallets", {
-          method: "GET",
-          headers: { "X-User-Token": userToken },
-        }).catch(() => ({ data: { wallets: [] } }));
-        const existing = retryWallets?.data?.wallets ?? [];
+        const existing = await fetchWallets(userToken);
+        if (!existing) return walletsUnavailable();
 
+        const found = await saveWallets(admin, authUserId, existing);
+        if (found) {
+          return json({ status: "ready", tokenHash, email: rawEmail, wallets: [found] });
+        }
         if (existing.length > 0) {
-          for (const w of existing) {
-            await admin.from("user_wallets").upsert(
-              {
-                user_id: authUserId,
-                address: String(w.address).toLowerCase(),
-                circle_wallet_id: w.id,
-                kind: "email_circle",
-                chain_id: null,
-                label: w.blockchain,
-                is_primary: false,
-              },
-              { onConflict: "user_id,address" },
-            );
-          }
-          await archivePreviousWallet(admin, authUserId, existing[0].address);
-          await admin
-            .from("profiles")
-            .update({ circle_wallet_address: existing[0].address, circle_wallet_id: existing[0].id })
-            .eq("id", authUserId);
-
-          return json({ status: "ready", tokenHash, email: rawEmail, wallets: existing });
+          return json({ status: "wallet_pending", tokenHash, email: rawEmail, wallets: [] });
         }
 
         // Genuinely stuck: initialized on Circle's side, but the PIN challenge
@@ -394,7 +453,18 @@ Deno.serve(async (req) => {
 
     return json({ error: "Unknown action" }, 400);
   } catch (err) {
-    console.error("circle-social error", err);
-    return json({ error: (err as Error).message }, statusFromError(err));
+    if (err instanceof CircleError) {
+      // Already logged as path, status and code; the body is never relayed.
+      return json(
+        {
+          error: "The wallet service did not respond as expected. Please try again.",
+          code: "circle_error",
+          circle_code: err.code,
+        },
+        502,
+      );
+    }
+    console.error("circle-social error", (err as Error).message);
+    return json({ error: "Something went wrong. Please try again." }, statusFromError(err));
   }
 });

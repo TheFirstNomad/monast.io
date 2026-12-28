@@ -40,7 +40,7 @@ const AdminRoles = () => {
   const [rows, setRows] = useState<RoleRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [email, setEmail] = useState("");
+  const [accountId, setAccountId] = useState("");
   const [role, setRole] = useState<string>("arbitrator");
   const [busy, setBusy] = useState(false);
 
@@ -90,12 +90,13 @@ const AdminRoles = () => {
   }, [load]);
 
   const grant = async () => {
-    if (!email.trim()) { toast.error("Enter the account email"); return; }
+    const id = accountId.trim();
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) { toast.error("Enter the account ID"); return; }
     setBusy(true);
     try {
-      await callAdmin({ action: "grant", email: email.trim(), role });
-      toast.success(`${role} granted to ${email.trim()}`);
-      setEmail("");
+      await callAdmin({ action: "grant", user_id: id, role });
+      toast.success(`${role} granted`);
+      setAccountId("");
       await load();
     } catch (e: any) {
       toast.error(e.message);
@@ -165,11 +166,12 @@ const AdminRoles = () => {
           <h2 className="font-semibold">Grant a role</h2>
           <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
             <div className="space-y-2">
-              <Label>Account email</Label>
+              <Label htmlFor="role-account-id">Account ID</Label>
               <Input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="person@example.com"
+                id="role-account-id"
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+                placeholder="00000000-0000-0000-0000-000000000000"
               />
             </div>
             <div className="space-y-2">
@@ -193,7 +195,7 @@ const AdminRoles = () => {
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Wallet-only accounts use their generated @wallet.monast.io email.
+            The account ID is the last part of the person's seller page address. Emails are shown below only as a label.
           </p>
         </div>
 
@@ -204,9 +206,9 @@ const AdminRoles = () => {
           {rows.map((r) => (
             <div key={r.id} className="flex items-center justify-between gap-4 p-4">
               <div className="min-w-0">
-                <p className="font-medium truncate">{r.email ?? r.user_id}</p>
-                <p className="text-xs text-muted-foreground">
-                  granted {new Date(r.granted_at).toLocaleDateString()}
+                <p className="font-medium truncate">{r.email ?? "No email"}</p>
+                <p className="text-xs text-muted-foreground break-all">
+                  {r.user_id} · granted {new Date(r.granted_at).toLocaleDateString()}
                 </p>
               </div>
               <div className="flex items-center gap-3">

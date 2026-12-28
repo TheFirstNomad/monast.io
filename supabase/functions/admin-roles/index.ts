@@ -5,7 +5,8 @@
 // not depend on a role that does not exist yet.
 //
 // POST { action: "list" }
-// POST { action: "grant" | "revoke", email?, user_id?, role }
+// POST { action: "grant" | "revoke", user_id, role }
+// The email in the list is a read-only label; it never selects an account.
 import { statusFromError } from "../_shared/http-error.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
@@ -50,21 +51,16 @@ Deno.serve(async (req) => {
     const role = String(body.role ?? "");
     if (!ROLES.includes(role)) return json({ error: `role must be one of ${ROLES.join(", ")}` }, 400);
 
-    let userId = body.user_id ? String(body.user_id) : "";
-    const email = body.email ? String(body.email).trim().toLowerCase() : "";
-
-    if (!userId && email) {
-      // Look the account up by email across the auth user list.
-      let page = 1;
-      while (page <= 20 && !userId) {
-        const { data } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-        const match = data?.users?.find((u: any) => (u.email ?? "").toLowerCase() === email);
-        if (match) userId = match.id;
-        if (!data?.users?.length || data.users.length < 200) break;
-        page += 1;
-      }
+    // Roles are granted to an exact account ID only. An email can be reused or
+    // look alike, so it is never used to pick who receives a role.
+    const userId = typeof body.user_id === "string" ? body.user_id.trim() : "";
+    if (!/^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/.test(userId)) {
+      return json({ error: "user_id is required" }, 400);
     }
-    if (!userId) return json({ error: "No account found for that email" }, 404);
+    if (action === "grant") {
+      const { data: target } = await admin.auth.admin.getUserById(userId);
+      if (!target?.user) return json({ error: "No account found for that ID" }, 404);
+    }
 
     if (action === "grant") {
       const { error } = await admin

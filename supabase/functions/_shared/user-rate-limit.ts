@@ -77,3 +77,34 @@ export function rateLimitBody(r: RateLimitResult) {
     retry_after_seconds: r.retryAfterSeconds,
   };
 }
+
+/**
+ * Same sliding one-minute window for callers that have no account yet
+ * (sign-in), keyed by an arbitrary bucket such as a client IP or device id.
+ */
+export async function checkBucketRateLimit(
+  admin: any,
+  bucket: string,
+  endpoint: string,
+  limit: number,
+): Promise<RateLimitResult> {
+  const since = new Date(Date.now() - WINDOW_MS).toISOString();
+  try {
+    const { count, error } = await admin
+      .from("agent_rate_limits")
+      .select("id", { count: "exact", head: true })
+      .eq("bucket_key", bucket)
+      .gte("created_at", since);
+    if (error) throw error;
+    const used = count ?? 0;
+    if (used >= limit) {
+      console.warn("RATE_LIMITED", JSON.stringify({ endpoint, used, limit }));
+      return { ok: false, used, limit, retryAfterSeconds: 60 };
+    }
+    await admin.from("agent_rate_limits").insert({ bucket_key: bucket, endpoint });
+    return { ok: true, used: used + 1, limit, retryAfterSeconds: 0 };
+  } catch (e) {
+    console.error("rate limiter unavailable", (e as Error).message);
+    return { ok: true, used: 0, limit, retryAfterSeconds: 0 };
+  }
+}

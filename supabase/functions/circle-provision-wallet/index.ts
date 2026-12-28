@@ -68,6 +68,18 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
 
+    // Google accounts own their wallet through their Google sign-in. Creating
+    // a second Circle user here would hand them a different, empty wallet.
+    const { data: socialSession, error: socialErr } = await admin
+      .from("circle_sessions")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (socialErr) return json({ error: "Could not check your wallet. Please try again." }, 503);
+    if (socialSession) {
+      return json({ code: "use_google", error: "Sign in with Google again to finish your wallet" }, 409);
+    }
+
     // Load or create profile row.
     let { data: profile } = await admin
       .from("profiles")

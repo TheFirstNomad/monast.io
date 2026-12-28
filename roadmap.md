@@ -18,4 +18,6 @@
 - [x] Security list item 4: agents and disputes cannot mix custody; the escrow-create part skipped at the owner's request.
 - [x] Security list item 5: wallet sign-in no longer accepts local hosts or resets another account's password.
 - [x] Security list item 6: payments older than the listing, escrow or the last hour are rejected.
-- [ ] Security list items 7 and 8 (Google sign-in hardening, report) not started. List: /mnt/user-uploads/projects/d2d1dc1a-7348-4a69-a3a0-4d98cd4e30c4/Please_make_the_changes_below_in_this_order._pasted.md
+- [x] Security list item 7: Google sign-in hardening (rate limits, device ID check, live Arc wallet choice, wallet session renewal, roles by account ID).
+- [x] Security list item 8: report delivered in chat; nothing changed.
+- [ ] Try a real Google sign-in and a real role grant after item 7; needs the owner's Google account and owner wallet.

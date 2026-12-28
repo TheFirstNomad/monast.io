@@ -55,52 +55,92 @@ async function mintUserSession(admin: any, userId: string) {
   return { userToken, encryptionKey };
 }
 
-export async function getFreshUserSession(admin: any, userId: string, forceRefresh = false) {
-  const { data: session } = await admin
-    .from("circle_sessions")
-    .select("refresh_token, user_token, device_id, user_token_expires_at")
-    .eq("user_id", userId)
-    .maybeSingle();
-  // Circle rejects a partial refresh with a bare 403 "userToken is invalid",
-  // so never call it without all three pieces of the session. A user without a
-  // social session still has a Circle userId we can mint a token for.
-  if (!session?.refresh_token || !session?.user_token || !session?.device_id) {
-    return await mintUserSession(admin, userId);
-  }
+const SESSION_COLUMNS = "refresh_token, user_token, device_id, user_token_expires_at, updated_at";
 
-  if (!forceRefresh && session.user_token_expires_at) {
-    const expiresAt = new Date(session.user_token_expires_at).getTime();
-    if (Number.isFinite(expiresAt) && expiresAt - Date.now() > TOKEN_SAFETY_MS) {
-      return { userToken: session.user_token as string, encryptionKey: "" };
-    }
-  }
-
-  const refreshed = await circle("/users/token/refresh", {
-    method: "POST",
-    headers: { "X-User-Token": session.user_token },
-    body: JSON.stringify({
-      refreshToken: session.refresh_token,
-      deviceId: session.device_id,
-      idempotencyKey: crypto.randomUUID(),
-    }),
-  });
-  const data = refreshed?.data ?? {};
-  if (!data.userToken) throw new Error("Circle did not return a wallet session");
-
-  await admin
-    .from("circle_sessions")
-    .update({
-      user_token: data.userToken,
-      refresh_token: data.refreshToken ?? session.refresh_token,
-      // Circle userTokens are valid for 60 minutes.
-      user_token_expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("user_id", userId);
-
-  return {
-    userToken: data.userToken as string,
-    encryptionKey: (data.encryptionKey ?? data.deviceEncryptionKey ?? "") as string,
-  };
+function isFresh(expiresAtIso: string | null | undefined): boolean {
+  if (!expiresAtIso) return false;
+  const expiresAt = new Date(expiresAtIso).getTime();
+  return Number.isFinite(expiresAt) && expiresAt - Date.now() > TOKEN_SAFETY_MS;
 }
 
+function sessionBusy(): Error {
+  const err = new Error("Your wallet session is being renewed. Please try again in a moment.") as Error & {
+    upstreamStatus?: number;
+  };
+  err.upstreamStatus = 503;
+  return err;
+}
+
+/**
+ * Circle refresh tokens rotate, so two refreshes racing for the same user
+ * would leave one of them holding a dead token. Each refresh first claims the
+ * row with a compare-and-swap on updated_at; a caller that loses re-reads the
+ * row once and uses the winner's token, or claims it on the second try.
+ */
+export async function getFreshUserSession(admin: any, userId: string, forceRefresh = false) {
+  let staleToken: string | null = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { data: session } = await admin
+      .from("circle_sessions")
+      .select(SESSION_COLUMNS)
+      .eq("user_id", userId)
+      .maybeSingle();
+    // Circle rejects a partial refresh with a bare 403 "userToken is invalid",
+    // so never call it without all three pieces of the session. A user without a
+    // social session still has a Circle userId we can mint a token for.
+    if (!session?.refresh_token || !session?.user_token || !session?.device_id) {
+      return await mintUserSession(admin, userId);
+    }
+
+    // Another request renewed the token while this one waited: use it.
+    const renewedByOther = staleToken !== null && session.user_token !== staleToken;
+    if ((!forceRefresh || renewedByOther) && isFresh(session.user_token_expires_at)) {
+      return { userToken: session.user_token as string, encryptionKey: "" };
+    }
+
+    // Compare-and-swap: only one request per user may talk to Circle.
+    const { data: claimed, error: claimErr } = await admin
+      .from("circle_sessions")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .eq("updated_at", session.updated_at)
+      .select("updated_at");
+    if (claimErr) throw claimErr;
+    const claimStamp: string | undefined = claimed?.[0]?.updated_at;
+    if (!claimStamp) {
+      staleToken = session.user_token;
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      continue;
+    }
+
+    const refreshed = await circle("/users/token/refresh", {
+      method: "POST",
+      headers: { "X-User-Token": session.user_token },
+      body: JSON.stringify({
+        refreshToken: session.refresh_token,
+        deviceId: session.device_id,
+        idempotencyKey: crypto.randomUUID(),
+      }),
+    });
+    const data = refreshed?.data ?? {};
+    if (!data.userToken) throw new Error("Circle did not return a wallet session");
+
+    await admin
+      .from("circle_sessions")
+      .update({
+        user_token: data.userToken,
+        refresh_token: data.refreshToken ?? session.refresh_token,
+        // Circle userTokens are valid for 60 minutes.
+        user_token_expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("user_id", userId)
+      .eq("updated_at", claimStamp);
+
+    return {
+      userToken: data.userToken as string,
+      encryptionKey: (data.encryptionKey ?? data.deviceEncryptionKey ?? "") as string,
+    };
+  }
+  throw sessionBusy();
+}
