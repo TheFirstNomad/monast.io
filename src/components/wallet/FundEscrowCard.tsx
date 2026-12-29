@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ESCROW_POLL_MS, pollInterval, WALLET_STALE_MS } from "@/lib/wallet/polling";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@/lib/router-compat";
 import { Button } from "@/components/ui/button";
@@ -75,7 +76,8 @@ export const FundEscrowCard = ({ userId, balance, onFunded }: Props) => {
       }));
     },
     refetchOnWindowFocus: true,
-    refetchInterval: 10000,
+    refetchInterval: pollInterval(true, ESCROW_POLL_MS),
+    staleTime: WALLET_STALE_MS,
   });
 
   const all = escrowsQuery.data ?? [];

@@ -15,6 +15,7 @@ import { AuthResolving } from "@/components/AuthResolving";
 import { useSeo } from "@/hooks/useSeo";
 import { ACTIVE_CHAIN } from "@/lib/chains";
 import { ERC20_BALANCE_ABI, USDC_ADDRESS, USDC_DECIMALS } from "@/lib/usdc";
+import { ACTIVITY_POLL_MS, BALANCE_POLL_MS, pollInterval, WALLET_STALE_MS } from "@/lib/wallet/polling";
 import { fetchCircleActivity, fetchCircleBalance, type WalletActivityItem } from "@/lib/wallet/api";
 import { Check, RefreshCw, Wallet as WalletIcon } from "lucide-react";
 
@@ -90,19 +91,19 @@ const Wallet = () => {
     queryKey: ["circle-balance", user?.id],
     queryFn: fetchCircleBalance,
     enabled: !!user && isCircleWallet,
-    refetchInterval: tabVisible ? 5_000 : false,
+    refetchInterval: pollInterval(tabVisible, BALANCE_POLL_MS),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
-    staleTime: 0,
+    staleTime: WALLET_STALE_MS,
   });
   const circleActivity = useQuery({
     queryKey: ["circle-activity", user?.id],
     queryFn: fetchCircleActivity,
     enabled: !!user && isCircleWallet,
-    refetchInterval: tabVisible ? 10_000 : false,
+    refetchInterval: pollInterval(tabVisible, ACTIVITY_POLL_MS),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
-    staleTime: 0,
+    staleTime: WALLET_STALE_MS,
   });
 
   // Self-custody wallets: read USDC straight from Arc.
@@ -114,9 +115,9 @@ const Wallet = () => {
     chainId: ARC.id,
     query: {
       enabled: !!address && !isCircleWallet,
-      refetchInterval: tabVisible ? 5_000 : false,
+      refetchInterval: pollInterval(tabVisible, BALANCE_POLL_MS),
       refetchOnWindowFocus: true,
-      staleTime: 0,
+      staleTime: WALLET_STALE_MS,
     },
   });
 
