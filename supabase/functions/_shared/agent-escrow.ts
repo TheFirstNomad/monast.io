@@ -41,12 +41,22 @@ export async function agentSpentTodayUsdc(svc: any, buyerId: string): Promise<nu
   const start = new Date(); start.setUTCHours(0, 0, 0, 0);
   const since = start.toISOString();
   const [{ data: pays }, { data: escs }] = await Promise.all([
-    svc.from("payments").select("amount_usdc").eq("buyer_id", buyerId).gte("created_at", since),
-    svc.from("escrows").select("amount_usdc").eq("buyer_id", buyerId).gte("created_at", since)
+    svc.from("payments").select("amount_usdc, tx_hash").eq("buyer_id", buyerId).gte("created_at", since),
+    svc.from("escrows").select("amount_usdc, status, deposit_tx_hash").eq("buyer_id", buyerId).gte("created_at", since)
       .in("status", ["created", "funded", "disputed", "released"]),
   ]);
+  // A released escrow also writes a payments row with the same deposit hash;
+  // count that money once, through the escrow.
+  const releasedHashes = new Set(
+    (escs ?? [])
+      .filter((e: any) => e.status === "released" && e.deposit_tx_hash)
+      .map((e: any) => String(e.deposit_tx_hash).toLowerCase()),
+  );
+  const ownPays = (pays ?? []).filter(
+    (p: any) => !(p.tx_hash && releasedHashes.has(String(p.tx_hash).toLowerCase())),
+  );
   const sum = (rows: any[] | null) => (rows ?? []).reduce((t, r) => t + Number(r.amount_usdc || 0), 0);
-  return sum(pays) + sum(escs);
+  return sum(ownPays) + sum(escs);
 }
 
 /** List every escrow the agent's user is party to, newest first. */
@@ -72,7 +82,8 @@ export async function createAgentEscrow(
 ): Promise<AgentEscrowResult> {
   const adId = String(args.adId ?? "");
   if (!adId) return fail(400, "ad_id required");
-  const chainId = Number.isFinite(args.chainId) && args.chainId ? Number(args.chainId) : defaultArcChainId();
+  // One chain only: a chain id supplied by the agent is ignored.
+  const chainId = defaultArcChainId();
 
   const { data: ad } = await svc
     .from("ads")
@@ -290,7 +301,10 @@ export async function releaseAgentEscrow(
     }).select().maybeSingle();
   }
 
-  await svc.from("ads").update({ status: "sold", sold_at: new Date().toISOString() }).eq("id", esc.ad_id);
+  // Only a listing that is still on sale becomes sold; a removed or archived
+  // listing keeps its state.
+  await svc.from("ads").update({ status: "sold", sold_at: new Date().toISOString() })
+    .eq("id", esc.ad_id).in("status", ["active", "reserved"]);
 
   await notify({
     userId: esc.seller_id,

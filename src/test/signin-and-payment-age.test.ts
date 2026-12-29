@@ -18,20 +18,22 @@ describe("siwe-verify", () => {
     expect(hosts).not.toMatch(/localhost|127\.0\.0\.1/);
   });
 
-  it("only resets the password of a wallet-only account", () => {
-    const fetchUser = src.indexOf("auth.admin.getUserById(userId)");
-    const compare = src.indexOf("existingEmail !== email");
+  it("never sets or resets a password and never scans the user list", () => {
+    expect(src).not.toMatch(/updateUserById|listUsers|signInWithPassword|password/);
+    expect(src).not.toContain("monast-secure-swap");
+  });
+  it("opens every session with a one-time link bound to the wallet's account", () => {
     const magic = src.indexOf('type: "magiclink"');
     const otp = src.indexOf("auth.verifyOtp(");
-    const reset = src.indexOf("updateUserById(userId, { password })");
-    expect(fetchUser).toBeGreaterThan(-1);
-    expect(compare).toBeGreaterThan(fetchUser);
-    expect(magic).toBeGreaterThan(compare);
+    expect(src.indexOf("auth.admin.createUser(")).toBeGreaterThan(-1);
+    expect(src).toMatch(/createErr && !isAlreadyExists\(createErr\)/);
+    expect(magic).toBeGreaterThan(-1);
     expect(otp).toBeGreaterThan(magic);
-    // The reset sits in the else branch, after the other-account path.
-    expect(reset).toBeGreaterThan(otp);
-    expect(src.match(/updateUserById\(/g)?.length).toBe(1);
-    expect(src).toMatch(/link\?\.user\?\.id !== userId/);
+    expect(src).toMatch(/userId && linkUserId !== userId/);
+  });
+  it("returns a generic error to the browser", () => {
+    expect(src).not.toMatch(/error: \(e as Error\)\.message/);
+    expect(src).toContain("Wallet sign-in failed. Please try again.");
   });
 });
 
@@ -60,5 +62,33 @@ describe("payment age limit", () => {
 
   it("the listing fee reads the listing's creation time", () => {
     expect(read("ad-listing-fee/index.ts")).toMatch(/\.select\("[^"]*created_at[^"]*"\)/);
+  });
+});
+
+describe("one chain only", () => {
+  it("fee checks ignore a chain sent by the browser or an agent", () => {
+    for (const f of ["ad-listing-fee/index.ts", "promote-checkout/index.ts", "pro-activate/index.ts", "_shared/agent-escrow.ts"]) {
+      const src = read(f);
+      expect(src, f).toMatch(/const chainId = defaultArcChainId\(\);/);
+      expect(src, f).not.toMatch(/body\??\.chain_id|args\.chainId/);
+    }
+  });
+  it("tx-verify accepts only the default chain", () => {
+    expect(read("_shared/tx-verify.ts")).toMatch(/if \(chainId !== defaultArcChainId\(\)\) return null;/);
+  });
+});
+
+describe("agent limits", () => {
+  it("refuses a sixth active agent and only marks on-sale listings sold", () => {
+    const issue = read("agent-key-issue/index.ts");
+    expect(issue).toContain("MAX_ACTIVE_AGENTS = 5");
+    expect(issue).toMatch(/>= MAX_ACTIVE_AGENTS/);
+    expect(read("_shared/agent-escrow.ts")).toMatch(/status: "sold"[\s\S]{0,120}\.in\("status", \["active", "reserved"\]\)/);
+  });
+  it("counts a released escrow's payment once", () => {
+    const src = read("_shared/agent-escrow.ts");
+    expect(src).toMatch(/e\.status === "released" && e\.deposit_tx_hash/);
+    expect(src).toMatch(/releasedHashes\.has\(String\(p\.tx_hash\)\.toLowerCase\(\)\)/);
+    expect(src).toContain("sum(ownPays) + sum(escs)");
   });
 });

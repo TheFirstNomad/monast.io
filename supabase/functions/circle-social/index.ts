@@ -14,7 +14,7 @@ import { statusFromError } from "../_shared/http-error.ts";
 import { circleBlockchainId, defaultArcChainId } from "../_shared/arc-chains.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
-import { checkBucketRateLimit, rateLimitBody } from "../_shared/user-rate-limit.ts";
+import { checkBucketRateLimit, checkGlobalBreaker, rateLimitBody } from "../_shared/user-rate-limit.ts";
 import {
   type CircleWallet,
   clientIp,
@@ -170,25 +170,40 @@ async function saveWallets(admin: any, userId: string, wallets: CircleWallet[]) 
   return active;
 }
 
-/** 20 a minute per client IP and 5 a minute per device, per action. */
+const SOCIAL_GLOBAL_LIMIT_PER_MINUTE = 300;
+const GLOBAL_BREAKER_ACTIONS = new Set(["deviceToken", "complete"]);
+
+/**
+ * 20 a minute per client IP and 5 a minute per device, per action, plus a
+ * 300-a-minute ceiling across all callers for deviceToken and complete.
+ * Refuses (503) when the limiter itself is unavailable.
+ */
 // deno-lint-ignore no-explicit-any
 async function socialRateLimit(admin: any, req: Request, action: string, deviceId: string | null) {
   const endpoint = `circle-social-${action}`;
+  // deno-lint-ignore no-explicit-any
+  const refuse = (r: any) => json(rateLimitBody(r), r.unavailable ? 503 : 429);
+  if (GLOBAL_BREAKER_ACTIONS.has(action)) {
+    const all = await checkGlobalBreaker(admin, endpoint, SOCIAL_GLOBAL_LIMIT_PER_MINUTE);
+    if (!all.ok) return refuse(all);
+  }
   const byIp = await checkBucketRateLimit(
     admin,
     `ip:${clientIp(req.headers)}:${endpoint}`,
     endpoint,
     SOCIAL_IP_LIMIT_PER_MINUTE,
+    { failClosed: true },
   );
-  if (!byIp.ok) return json(rateLimitBody(byIp), 429);
+  if (!byIp.ok) return refuse(byIp);
   if (deviceId) {
     const byDevice = await checkBucketRateLimit(
       admin,
       `device:${deviceId}:${endpoint}`,
       endpoint,
       SOCIAL_DEVICE_LIMIT_PER_MINUTE,
+      { failClosed: true },
     );
-    if (!byDevice.ok) return json(rateLimitBody(byDevice), 429);
+    if (!byDevice.ok) return refuse(byDevice);
   }
   return null;
 }

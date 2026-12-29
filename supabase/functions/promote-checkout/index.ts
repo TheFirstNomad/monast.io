@@ -8,6 +8,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { verifyUsdcTransfer } from "../_shared/tx-verify.ts";
 import { getTreasury, isTreasuryMissing } from "../_shared/treasury.ts";
 import { writeLedger } from "../_shared/ledger.ts";
+import { defaultArcChainId } from "../_shared/arc-chains.ts";
 import { checkUserRateLimit, rateLimitBody } from "../_shared/user-rate-limit.ts";
 
 const corsHeaders = {
@@ -58,7 +59,8 @@ Deno.serve(async (req) => {
   const tier = String(body?.tier || "") as Tier;
   // Lower case, so one payment cannot be reused by changing letter case.
   const txHash = body?.tx_hash ? String(body.tx_hash).toLowerCase() : null;
-  const chainId = body?.chain_id ? Number(body.chain_id) : null;
+  // One chain only: any chain_id sent by the browser is ignored.
+  const chainId = defaultArcChainId();
 
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(adId)) {
     return json({ error: "Invalid ad_id" }, 400);

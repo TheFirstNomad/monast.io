@@ -21,7 +21,6 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const DEFAULT_CHAIN = defaultArcChainId();
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -36,7 +35,8 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const adId = String(body.ad_id ?? "");
     const txHash = String(body.tx_hash ?? "").trim();
-    const chainId = Number(body.chain_id ?? DEFAULT_CHAIN);
+    // One chain only: any chain_id sent by the browser is ignored.
+    const chainId = defaultArcChainId();
     if (!adId || !txHash) return json({ error: "ad_id and tx_hash required" }, 400);
     if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) return json({ error: "tx_hash is not a valid hash" }, 400);
     if (!Number.isInteger(chainId) || chainId <= 0) return json({ error: "chain_id invalid" }, 400);
@@ -91,14 +91,25 @@ Deno.serve(async (req) => {
       return json({ error: "Link a wallet to your account before paying" }, 400);
     }
 
-    const verify = await verifyUsdcTransfer({
-      chainId,
-      txHash,
-      expectedTo: revenue.address,
-      expectedAmountUsdc: expectedFee,
-      expectedFrom: sellerProfile?.wallet_address ?? sellerProfile?.circle_wallet_address ?? undefined,
-      notBeforeMs: new Date(ad.created_at).getTime(),
-    });
+    // The fee may be paid from either of the seller's proven wallets.
+    const senderProfiles = [...new Set(
+      [sellerProfile?.wallet_address, sellerProfile?.circle_wallet_address]
+        .filter((a): a is string => !!a)
+        .map((a) => a.toLowerCase()),
+    )].map((wallet_address) => ({ wallet_address }));
+    let verify: Awaited<ReturnType<typeof verifyUsdcTransfer>> = { ok: false, error: "no linked wallet" };
+    for (const senderProfile of senderProfiles) {
+      verify = await verifyUsdcTransfer({
+        chainId,
+        txHash,
+        expectedTo: revenue.address,
+        expectedAmountUsdc: expectedFee,
+        expectedFrom: senderProfile.wallet_address,
+        notBeforeMs: new Date(ad.created_at).getTime(),
+      });
+      // Stop on success, and on "not mined yet": the other wallet cannot change that.
+      if (verify.ok || verify.pending) break;
+    }
     if (!verify.ok) return json({ error: `On-chain verify failed: ${verify.error}` }, 400);
 
     const { data: updated, error } = await admin

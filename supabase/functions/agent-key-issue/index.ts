@@ -44,6 +44,20 @@ Deno.serve(async (req) => {
       error: "This wallet is not linked to your account. Use the wallet you signed in with or your Monast wallet.",
     }, 400);
   }
+  // At most five active agents per account.
+  const MAX_ACTIVE_AGENTS = 5;
+  const { count: activeAgents, error: countErr } = await svc
+    .from("agents")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_user_id", userId)
+    .eq("status", "active");
+  if (countErr) return json({ error: "Could not create the agent. Please try again." }, 503);
+  if ((activeAgents ?? 0) >= MAX_ACTIVE_AGENTS) {
+    return json({
+      code: "agent_limit_reached",
+      error: `You can have at most ${MAX_ACTIVE_AGENTS} active agents. Revoke one to create another.`,
+    }, 409);
+  }
   const { data, error } = await svc.from("agents").insert({
     owner_user_id: userId,
     kind: "delegated",

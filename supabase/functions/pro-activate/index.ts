@@ -3,6 +3,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { verifyUsdcTransfer } from "../_shared/tx-verify.ts";
 import { getTreasuryAddress } from "../_shared/treasury.ts";
+import { defaultArcChainId } from "../_shared/arc-chains.ts";
 import { checkUserRateLimit, rateLimitBody } from "../_shared/user-rate-limit.ts";
 
 const PRO_PRICE_USDC = 5;
@@ -34,7 +35,8 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
   const txHash = String(body?.tx_hash ?? "");
   const from = String(body?.from_address ?? "").toLowerCase();
-  const chainId = Number(body?.chain_id);
+  // One chain only: any chain_id sent by the browser is ignored.
+  const chainId = defaultArcChainId();
   if (!/^0x[0-9a-f]{64}$/i.test(txHash)) return json({ error: "Invalid tx_hash" }, 400);
   if (!/^0x[0-9a-f]{40}$/.test(from)) return json({ error: "Invalid from_address" }, 400);
   if (!Number.isInteger(chainId) || chainId <= 0) return json({ error: "Invalid chain_id" }, 400);

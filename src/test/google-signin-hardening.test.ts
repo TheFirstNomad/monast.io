@@ -32,35 +32,32 @@ describe("sign-in rate limits", () => {
     expect(SOCIAL_IP_LIMIT_PER_MINUTE).toBe(20);
     expect(SOCIAL_DEVICE_LIMIT_PER_MINUTE).toBe(5);
   });
-  it("uses the first address in x-forwarded-for", () => {
-    const headers = new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" });
-    expect(clientIp(headers)).toBe("203.0.113.7");
+  it("trusts the platform headers first and never the first x-forwarded-for entry", () => {
+    const xff = "203.0.113.7, 10.0.0.1";
+    expect(clientIp(new Headers({ "x-forwarded-for": xff }))).toBe("10.0.0.1");
+    expect(clientIp(new Headers({ "x-forwarded-for": xff, "x-real-ip": "198.51.100.2" }))).toBe("198.51.100.2");
+    expect(
+      clientIp(new Headers({ "x-forwarded-for": xff, "x-real-ip": "198.51.100.2", "cf-connecting-ip": "192.0.2.9" })),
+    ).toBe("192.0.2.9");
     expect(clientIp(new Headers())).toBe("unknown");
   });
-  it("blocks the call after the limit and records the ones before it", async () => {
+  it("blocks the call after the limit", async () => {
     let stored = 0;
-    const admin = {
-      from: () => ({
-        select: () => ({ eq: () => ({ gte: async () => ({ count: stored, error: null }) }) }),
-        insert: async () => {
-          stored += 1;
-          return { error: null };
-        },
-      }),
-    };
+    const admin = { rpc: async () => ({ data: (stored += 1), error: null }) };
     for (let i = 0; i < 5; i += 1) {
       expect((await checkBucketRateLimit(admin, "device:x", "circle-social-complete", 5)).ok).toBe(true);
     }
     const sixth = await checkBucketRateLimit(admin, "device:x", "circle-social-complete", 5);
     expect(sixth.ok).toBe(false);
-    expect(stored).toBe(5);
   });
-  it("circle-social answers a blocked call with 429 on deviceToken and complete", () => {
+  it("circle-social limits deviceToken and complete, with a 300-a-minute ceiling for everyone, and refuses when the limiter is down", () => {
     const src = read("circle-social/index.ts");
     expect(src).toContain('"deviceToken",');
     expect(src).toContain('socialRateLimit(admin, req, "complete", sessionDeviceId)');
-    expect(src).toMatch(/json\(rateLimitBody\(byIp\), 429\)/);
-    expect(src).toMatch(/json\(rateLimitBody\(byDevice\), 429\)/);
+    expect(src).toContain("SOCIAL_GLOBAL_LIMIT_PER_MINUTE = 300");
+    expect(src).toContain('new Set(["deviceToken", "complete"])');
+    expect(src.match(/failClosed: true/g)?.length).toBe(2);
+    expect(src).toMatch(/r\.unavailable \? 503 : 429/);
   });
 });
 

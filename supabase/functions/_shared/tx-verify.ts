@@ -9,7 +9,7 @@ import {
   ARC_TESTNET_CHAIN_ID,
   arcRpc,
   arcUsdcAddress,
-  isArcMainnetLive,
+  defaultArcChainId,
 } from "./arc-chains.ts";
 
 
@@ -23,13 +23,11 @@ interface ChainConf {
 // Arc Public Mainnet becomes verifiable the moment its USDC contract is
 // configured (ARC_MAINNET_USDC_ADDRESS) - never before.
 function chainConf(chainId: number): ChainConf | null {
-  if (chainId === ARC_TESTNET_CHAIN_ID) {
-    return { rpc: arcRpc(chainId), usdc: arcUsdcAddress(chainId).toLowerCase() };
-  }
-  if (chainId === ARC_MAINNET_CHAIN_ID && isArcMainnetLive()) {
-    return { rpc: arcRpc(chainId), usdc: arcUsdcAddress(chainId).toLowerCase() };
-  }
-  return null;
+  // Only the one chain the platform currently settles on is accepted.
+  // Testnet is accepted only while it is that default chain.
+  if (chainId !== defaultArcChainId()) return null;
+  if (chainId !== ARC_TESTNET_CHAIN_ID && chainId !== ARC_MAINNET_CHAIN_ID) return null;
+  return { rpc: arcRpc(chainId), usdc: arcUsdcAddress(chainId).toLowerCase() };
 }
 
 

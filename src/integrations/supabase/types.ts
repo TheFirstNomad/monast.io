@@ -912,6 +912,25 @@ export type Database = {
           },
         ]
       }
+      rate_limit_counters: {
+        Row: {
+          bucket_key: string
+          count: number
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket_key: string
+          count?: number
+          window_start: string
+        }
+        Update: {
+          bucket_key?: string
+          count?: number
+          window_start?: string
+        }
+        Relationships: []
+      }
       referrals: {
         Row: {
           created_at: string
@@ -1247,6 +1266,7 @@ export type Database = {
       my_circle_user_id: { Args: Record<PropertyKey, never>; Returns: string }
       owner_delete_ad: { Args: { _ad_id: string }; Returns: string }
       profile_is_visible: { Args: { _profile_id: string }; Returns: boolean }
+      rate_limit_hit: { Args: { _bucket: string }; Returns: number }
       run_escrow_maintenance: {
         Args: Record<PropertyKey, never>
         Returns: undefined

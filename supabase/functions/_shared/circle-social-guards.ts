@@ -13,10 +13,20 @@ export function isValidDeviceId(value: unknown): value is string {
   );
 }
 
-/** The caller's address: the first entry in x-forwarded-for. */
+/**
+ * The caller's address. Prefers the headers set by the platform edge
+ * (cf-connecting-ip, then x-real-ip). x-forwarded-for is the last resort and
+ * only its LAST entry is used: earlier entries are supplied by the caller and
+ * can be forged to dodge the per-address limit.
+ */
 export function clientIp(headers: { get(name: string): string | null }): string {
-  const first = (headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() ?? "";
-  return first.slice(0, 64) || "unknown";
+  const pick = (v: string | null) => (v ?? "").trim().slice(0, 64);
+  const cf = pick(headers.get("cf-connecting-ip"));
+  if (cf) return cf;
+  const real = pick(headers.get("x-real-ip"));
+  if (real) return real;
+  const parts = (headers.get("x-forwarded-for") ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  return pick(parts[parts.length - 1] ?? "") || "unknown";
 }
 
 export interface CircleWallet {
