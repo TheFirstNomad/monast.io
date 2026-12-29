@@ -56,7 +56,8 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
   const adId = String(body?.ad_id || "");
   const tier = String(body?.tier || "") as Tier;
-  const txHash = body?.tx_hash ? String(body.tx_hash) : null;
+  // Lower case, so one payment cannot be reused by changing letter case.
+  const txHash = body?.tx_hash ? String(body.tx_hash).toLowerCase() : null;
   const chainId = body?.chain_id ? Number(body.chain_id) : null;
 
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(adId)) {
@@ -122,6 +123,12 @@ Deno.serve(async (req) => {
     notBeforeMs: Date.now() - 60 * 60 * 1000,
   });
   if (!check.ok) return json({ error: `payment verification failed: ${check.error}` }, 400);
+
+  // One payment buys one paid feature: refuse a transfer already used for a
+  // Pro subscription. The database trigger guard_fee_tx_single_use enforces
+  // the same rule (and covers two requests arriving at once).
+  const { data: usedForPro } = await admin.from("pro_subscriptions").select("id").eq("tx_hash", txHash).limit(1);
+  if (usedForPro?.length) return json({ error: "This transaction was already used" }, 409);
 
   // Record the promotion (unique tx_hash prevents reuse).
   const { data: promo, error: insErr } = await admin.from("promotions").insert({

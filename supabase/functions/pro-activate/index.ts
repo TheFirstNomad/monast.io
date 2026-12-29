@@ -64,6 +64,12 @@ Deno.serve(async (req) => {
   });
   if (!check.ok) return json({ error: `payment verification failed: ${check.error}` }, 400);
 
+  // One payment buys one paid feature: refuse a transfer already used to
+  // feature a listing. The database trigger guard_fee_tx_single_use enforces
+  // the same rule (and covers two requests arriving at once).
+  const { data: usedForPromo } = await admin.from("promotions").select("id").ilike("tx_hash", txHash).limit(1);
+  if (usedForPromo?.length) return json({ error: "This payment was already used" }, 409);
+
   const expiresAt = new Date(Date.now() + PRO_DURATION_DAYS * 86_400_000).toISOString();
   const { data: sub, error } = await admin.from("pro_subscriptions").insert({
     user_id: userId, amount_usdc: PRO_PRICE_USDC, expires_at: expiresAt, tx_hash: txHash.toLowerCase(), status: "active",
