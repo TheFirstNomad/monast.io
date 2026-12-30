@@ -24,6 +24,9 @@ export function statusFromError(e: unknown): number {
     return upstream < 500 ? upstream : 502;
   }
 
+  // An upstream call timed out: nothing was decided, the caller may retry.
+  if (e.name === "UpstreamTimeout") return 503;
+
   // Treasury not provisioned yet: the service is unavailable, not broken.
   if (e.name === "TreasuryNotConfigured") return 503;
 
@@ -45,4 +48,31 @@ export function statusFromError(e: unknown): number {
   if (/required|invalid|must (be|match)|malformed/i.test(m)) return 400;
 
   return 500;
+}
+
+const PUBLIC_MESSAGES: Record<number, string> = {
+  400: "That request could not be processed. Please check it and try again.",
+  402: "There are not enough funds to complete this.",
+  403: "You are not allowed to do that.",
+  404: "We could not find what you were looking for.",
+  409: "This was already done or is no longer possible.",
+  502: "A service we rely on did not respond. Please try again in a moment.",
+  503: "This is temporarily unavailable. Please try again in a moment.",
+};
+
+export const GENERIC_ERROR = "Something went wrong. Please try again.";
+
+/** Generic wording for a status; never built from the error itself. */
+export function publicMessage(status: number): string {
+  return PUBLIC_MESSAGES[status] ?? GENERIC_ERROR;
+}
+
+/**
+ * Body for the browser when a handler fails: the detail goes to the server
+ * log only, the browser gets generic wording chosen by status.
+ */
+export function publicErrorBody(e: unknown, where: string): { error: string; retryable?: true } {
+  const status = statusFromError(e);
+  console.error(`${where} failed (${status}):`, e instanceof Error ? e.message : e);
+  return status === 503 ? { error: publicMessage(status), retryable: true } : { error: publicMessage(status) };
 }

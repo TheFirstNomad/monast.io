@@ -11,6 +11,7 @@
 //
 // Self-custody (SIWE) sign-in is untouched by this function.
 import { statusFromError } from "../_shared/http-error.ts";
+import { fetchWithTimeout } from "../_shared/fetch-timeout.ts";
 import { circleBlockchainId, defaultArcChainId } from "../_shared/arc-chains.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
@@ -84,7 +85,7 @@ class CircleError extends Error {
 }
 
 async function circle(path: string, init: RequestInit = {}) {
-  const res = await fetch(`${CIRCLE_BASE}${path}`, {
+  const res = await fetchWithTimeout(`${CIRCLE_BASE}${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${CIRCLE_API_KEY}`,

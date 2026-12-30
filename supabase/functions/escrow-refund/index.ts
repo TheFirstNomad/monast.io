@@ -1,7 +1,7 @@
 // Refund path. Returns 100% of the escrowed USDC to the buyer - no platform fee
 // is ever charged on a deal that did not complete. Callable by the seller, or by
 // the buyer once the seller has failed to answer a cancellation request in time.
-import { statusFromError } from "../_shared/http-error.ts";
+import { publicErrorBody, statusFromError } from "../_shared/http-error.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { notify } from "../_shared/notify.ts";
@@ -77,7 +77,10 @@ Deno.serve(async (req) => {
     }
 
     const payout = await runPayout(admin, esc, "refund", fees.saleFeeBps);
-    if (!payout.ok) return json({ error: payout.error }, 400);
+    if (!payout.ok) {
+      console.error("escrow-refund payout failed:", payout.error);
+      return json({ error: "The payout could not be completed. Please try again." }, 400);
+    }
 
     const { data: updated, error } = await admin
       .from("escrows")
@@ -117,7 +120,7 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error("escrow-refund", e);
-    return json({ error: (e as Error).message }, statusFromError(e));
+    return json(publicErrorBody(e, "escrow-refund"), statusFromError(e));
   }
 });
 

@@ -3,11 +3,12 @@
 // by the escrow contract, and check every party against the caller's wallets.
 // Nothing here moves money - the contract already did.
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
-import { createPublicClient, http, decodeEventLog } from "npm:viem@2.21.0";
+import { createPublicClient, http, fallback, decodeEventLog } from "npm:viem@2.21.0";
 import abi from "../_shared/monastEscrowAbi.json" with { type: "json" };
-import { arcMainnetRpc, ARC_MAINNET_CHAIN_ID } from "../_shared/arc-chains.ts";
+import { arcMainnetRpc, arcMainnetRpcFallback, ARC_MAINNET_CHAIN_ID } from "../_shared/arc-chains.ts";
 import { notify } from "../_shared/notify.ts";
-import { statusFromError } from "../_shared/http-error.ts";
+import { publicErrorBody, publicMessage, statusFromError } from "../_shared/http-error.ts";
+import { UPSTREAM_TIMEOUT_MS } from "../_shared/fetch-timeout.ts";
 
 const CONTRACT = "0xca19df99563fe93c6172463e4b66a3dcf2cf1eba";
 const corsHeaders = {
@@ -53,8 +54,25 @@ Deno.serve(async (req) => {
     const adId = body.ad_id ? String(body.ad_id) : null;
     const escrowRowId = body.escrow_id ? String(body.escrow_id) : null;
 
-    const client = createPublicClient({ transport: http(arcMainnetRpc()) });
-    const receipt = await client.getTransactionReceipt({ hash: txHash as `0x${string}` }).catch(() => null);
+    // Every RPC call is bounded: 8 seconds, one retry, then the fallback node.
+    const rpcUrls = [arcMainnetRpc(), arcMainnetRpcFallback()].filter(Boolean);
+    const client = createPublicClient({
+      transport: fallback(
+        rpcUrls.map((url) => http(url, { timeout: UPSTREAM_TIMEOUT_MS, retryCount: 1 })),
+        { retryCount: 0 },
+      ),
+    });
+    let rpcDown = false;
+    const receipt = await client.getTransactionReceipt({ hash: txHash as `0x${string}` }).catch((e: unknown) => {
+      const name = (e as { name?: string })?.name ?? "";
+      // A transaction that is simply not mined yet is "confirming", not an outage.
+      if (!/NotFound/i.test(name)) {
+        rpcDown = true;
+        console.error("escrow-contract-sync receipt read failed:", (e as Error)?.message ?? e);
+      }
+      return null;
+    });
+    if (rpcDown) return json({ error: publicMessage(503), retryable: true }, 503);
     if (!receipt) return json({ status: "confirming", error: "Transaction is still confirming" }, 202);
     if (receipt.status !== "success") return json({ error: "That transaction failed on-chain" }, 400);
 
@@ -161,7 +179,7 @@ Deno.serve(async (req) => {
     return json({ ok: true, applied });
   } catch (e) {
     console.error("escrow-contract-sync", e);
-    return json({ error: (e as Error).message }, statusFromError(e));
+    return json(publicErrorBody(e, "escrow-contract-sync"), statusFromError(e));
   }
 });
 

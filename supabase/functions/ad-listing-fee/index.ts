@@ -2,7 +2,7 @@
 // been confirmed on-chain as a transfer to the revenue treasury wallet.
 //
 // POST { ad_id, tx_hash, chain_id? }
-import { statusFromError } from "../_shared/http-error.ts";
+import { publicErrorBody, publicMessage, statusFromError } from "../_shared/http-error.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { verifyUsdcTransfer } from "../_shared/tx-verify.ts";
@@ -73,7 +73,10 @@ Deno.serve(async (req) => {
     try {
       revenue = await getTreasury(admin, "revenue", chainId);
     } catch (e) {
-      if (isTreasuryMissing(e)) return json({ error: (e as Error).message, configured: false }, 503);
+      if (isTreasuryMissing(e)) {
+        console.error("ad-listing-fee treasury not configured:", (e as Error).message);
+        return json({ error: publicMessage(503), configured: false, retryable: true }, 503);
+      }
       throw e;
     }
 
@@ -110,6 +113,7 @@ Deno.serve(async (req) => {
       // Stop on success, and on "not mined yet": the other wallet cannot change that.
       if (verify.ok || verify.pending) break;
     }
+    if (!verify.ok && verify.retryable) return json({ error: verify.error, retryable: true }, 503);
     if (!verify.ok) return json({ error: `On-chain verify failed: ${verify.error}` }, 400);
 
     const { data: updated, error } = await admin
@@ -147,7 +151,7 @@ Deno.serve(async (req) => {
     return json({ ad: updated, amount_usdc: expectedFee });
   } catch (e) {
     console.error("ad-listing-fee", e);
-    return json({ error: (e as Error).message }, statusFromError(e));
+    return json(publicErrorBody(e, "ad-listing-fee"), statusFromError(e));
   }
 });
 

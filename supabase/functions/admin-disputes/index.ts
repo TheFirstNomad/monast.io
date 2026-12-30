@@ -6,7 +6,7 @@
 // Only accounts holding the arbitrator or admin role may call this. The payout
 // runs through the same runPayout path as buyer-initiated release/refund, so an
 // arbitrated outcome cannot bypass the fee split or the one-payout guarantee.
-import { statusFromError } from "../_shared/http-error.ts";
+import { publicErrorBody, statusFromError } from "../_shared/http-error.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { authorize } from "../_shared/role-auth.ts";
@@ -72,7 +72,10 @@ Deno.serve(async (req) => {
 
     const fees = await loadFeeSettings(admin);
     const payout = await runPayout(admin, esc, outcome as "release" | "refund", fees.saleFeeBps);
-    if (!payout.ok) return json({ error: payout.error }, 400);
+    if (!payout.ok) {
+      console.error("admin-disputes payout failed:", payout.error);
+      return json({ error: "The payout could not be completed. Please try again." }, 400);
+    }
 
     const now = new Date().toISOString();
     const meta = {
@@ -127,7 +130,7 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error("admin-disputes", e);
-    return json({ error: (e as Error).message }, statusFromError(e));
+    return json(publicErrorBody(e, "admin-disputes"), statusFromError(e));
   }
 });
 

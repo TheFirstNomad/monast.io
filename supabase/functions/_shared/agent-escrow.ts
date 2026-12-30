@@ -212,6 +212,7 @@ export async function fundAgentEscrow(
         },
       };
     }
+    if (verify.retryable) return fail(503, String(verify.error));
     return fail(400, `deposit verification failed: ${verify.error}`);
   }
 

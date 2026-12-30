@@ -4,7 +4,7 @@
 //
 // The status only moves after the transfer has been accepted by Circle, so a
 // released escrow always has money in flight behind it.
-import { statusFromError } from "../_shared/http-error.ts";
+import { publicErrorBody, statusFromError } from "../_shared/http-error.ts";
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
 import { notify } from "../_shared/notify.ts";
@@ -51,7 +51,10 @@ Deno.serve(async (req) => {
 
     const fees = await loadFeeSettings(admin);
     const payout = await runPayout(admin, esc, "release", fees.saleFeeBps);
-    if (!payout.ok) return json({ error: payout.error }, 400);
+    if (!payout.ok) {
+      console.error("escrow-release payout failed:", payout.error);
+      return json({ error: "The payout could not be completed. Please try again." }, 400);
+    }
 
     const { data: updated, error } = await admin
       .from("escrows")
@@ -97,7 +100,7 @@ Deno.serve(async (req) => {
     });
   } catch (e) {
     console.error("escrow-release", e);
-    return json({ error: (e as Error).message }, statusFromError(e));
+    return json(publicErrorBody(e, "escrow-release"), statusFromError(e));
   }
 });
 

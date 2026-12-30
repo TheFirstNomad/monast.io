@@ -1,8 +1,9 @@
+import { fetchWithTimeout } from "./fetch-timeout.ts";
 const CIRCLE_BASE = "https://api.circle.com/v1/w3s";
 const CIRCLE_API_KEY = Deno.env.get("CIRCLE_API_KEY")!;
 
 export async function circle(path: string, init: RequestInit = {}) {
-  const res = await fetch(`${CIRCLE_BASE}${path}`, {
+  const res = await fetchWithTimeout(`${CIRCLE_BASE}${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${CIRCLE_API_KEY}`,

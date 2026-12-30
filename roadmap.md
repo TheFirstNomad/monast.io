@@ -26,8 +26,8 @@
 - [x] Hardening list B2: trusted client address for sign-in limits.
 - [x] Hardening list B3: atomic rate limiter, global ceiling for Google sign-in, automatic cleanup.
 - [x] Hardening list B4: wallet sign-in without passwords or user-list scans, generic error.
-- [ ] Hardening list B5: shared 8-second timeout helper with one retry and a fallback RPC URL; not started (daily credit limit).
+- [x] Hardening list B5: shared 8-second timeout helper with one retry and an optional fallback RPC URL; a timeout answers a retryable 503.
 - [x] Hardening list B6: agent spend counted once, five active agents per account, sold only from active or reserved.
 - [x] Hardening list B7: listing fee accepted from either of the seller's wallets.
-- [ ] Hardening list B8: generic browser errors in escrow-*, ad-listing-fee, promote-checkout, pro-activate and admin-*; not started (daily credit limit).
+- [x] Hardening list B8: generic browser errors in escrow-*, ad-listing-fee, promote-checkout, pro-activate and admin-*; detail logged server-side.
 - [ ] Try a real wallet sign-in after B4 (new and returning wallet); needs the owner's wallet.

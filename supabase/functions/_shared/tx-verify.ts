@@ -7,14 +7,17 @@ import { toBaseUnits } from "./fees.ts";
 import {
   ARC_MAINNET_CHAIN_ID,
   ARC_TESTNET_CHAIN_ID,
+  arcMainnetRpcFallback,
   arcRpc,
   arcUsdcAddress,
   defaultArcChainId,
 } from "./arc-chains.ts";
+import { fetchWithFallback, RETRYABLE_MESSAGE } from "./fetch-timeout.ts";
 
 
 interface ChainConf {
   rpc: string;
+  rpcFallback: string;
   usdc: string; // lowercase
 }
 
@@ -27,7 +30,11 @@ function chainConf(chainId: number): ChainConf | null {
   // Testnet is accepted only while it is that default chain.
   if (chainId !== defaultArcChainId()) return null;
   if (chainId !== ARC_TESTNET_CHAIN_ID && chainId !== ARC_MAINNET_CHAIN_ID) return null;
-  return { rpc: arcRpc(chainId), usdc: arcUsdcAddress(chainId).toLowerCase() };
+  return {
+    rpc: arcRpc(chainId),
+    rpcFallback: chainId === ARC_MAINNET_CHAIN_ID ? arcMainnetRpcFallback() : "",
+    usdc: arcUsdcAddress(chainId).toLowerCase(),
+  };
 }
 
 
@@ -54,8 +61,8 @@ function topicToAddress(topic: string): string {
   return "0x" + topic.slice(26).toLowerCase();
 }
 
-async function rpc(url: string, method: string, params: unknown[]): Promise<any> {
-  const res = await fetch(url, {
+async function rpc(chain: ChainConf, method: string, params: unknown[]): Promise<any> {
+  const res = await fetchWithFallback([chain.rpc, chain.rpcFallback], {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -84,11 +91,20 @@ export interface VerifyResult {
   /** True when the transfer looks valid but is not deep enough yet. The caller
    *  should ask the user to wait rather than treating this as a failure. */
   pending?: boolean;
+  /** True when the chain could not be reached: answer 503 and let the
+   *  caller try again; nothing was decided about the payment. */
+  retryable?: boolean;
   confirmations?: number;
   requiredConfirmations?: number;
   from?: string;
   to?: string;
   amountUsdc?: number;
+}
+
+/** The node detail stays in the server log; the caller gets a retryable result. */
+function rpcUnavailable(step: string, e: unknown): VerifyResult {
+  console.error(`tx-verify ${step} failed:`, (e as Error)?.message ?? e);
+  return { ok: false, retryable: true, error: RETRYABLE_MESSAGE };
 }
 
 export async function verifyUsdcTransfer(args: VerifyArgs): Promise<VerifyResult> {
@@ -98,9 +114,9 @@ export async function verifyUsdcTransfer(args: VerifyArgs): Promise<VerifyResult
 
   let receipt: any;
   try {
-    receipt = await rpc(chain.rpc, "eth_getTransactionReceipt", [args.txHash]);
+    receipt = await rpc(chain, "eth_getTransactionReceipt", [args.txHash]);
   } catch (e) {
-    return { ok: false, error: (e as Error).message };
+    return rpcUnavailable("receipt", e);
   }
   if (!receipt) {
     return { ok: false, pending: true, error: "transaction not found or not yet mined" };
@@ -111,11 +127,11 @@ export async function verifyUsdcTransfer(args: VerifyArgs): Promise<VerifyResult
   const required = MIN_CONFIRMATIONS[args.chainId] ?? DEFAULT_MIN_CONFIRMATIONS;
   let confirmations = 0;
   try {
-    const head = BigInt(await rpc(chain.rpc, "eth_blockNumber", []));
+    const head = BigInt(await rpc(chain, "eth_blockNumber", []));
     const mined = BigInt(receipt.blockNumber);
     confirmations = head >= mined ? Number(head - mined) + 1 : 0;
   } catch (e) {
-    return { ok: false, error: `could not read chain head: ${(e as Error).message}` };
+    return rpcUnavailable("chain head", e);
   }
   if (confirmations < required) {
     return {
@@ -131,10 +147,10 @@ export async function verifyUsdcTransfer(args: VerifyArgs): Promise<VerifyResult
     if (!Number.isFinite(args.notBeforeMs)) return { ok: false, error: "invalid payment time limit" };
     let blockMs: number;
     try {
-      const block = await rpc(chain.rpc, "eth_getBlockByNumber", [receipt.blockNumber, false]);
+      const block = await rpc(chain, "eth_getBlockByNumber", [receipt.blockNumber, false]);
       blockMs = Number(BigInt(block?.timestamp)) * 1000;
     } catch (e) {
-      return { ok: false, error: `could not read block time: ${(e as Error).message}` };
+      return rpcUnavailable("block time", e);
     }
     if (!Number.isFinite(blockMs) || blockMs < args.notBeforeMs) {
       return { ok: false, error: "transaction is older than this payment request" };

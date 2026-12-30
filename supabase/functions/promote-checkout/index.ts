@@ -3,7 +3,7 @@
 // on-chain, records the promotion, and flips ads.featured/featured_until via
 // service role (bypassing the prevent_seller_featured_change trigger, which
 // only blocks authenticated users).
-import { statusFromError } from "../_shared/http-error.ts";
+import { publicErrorBody, publicMessage, GENERIC_ERROR, statusFromError } from "../_shared/http-error.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { verifyUsdcTransfer } from "../_shared/tx-verify.ts";
 import { getTreasury, isTreasuryMissing } from "../_shared/treasury.ts";
@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
   const { data: ad, error: adErr } = await admin
     .from("ads").select("id, seller_id, featured_until")
     .eq("id", adId).maybeSingle();
-  if (adErr) return json({ error: adErr.message }, 500);
+  if (adErr) return (console.error("promote-checkout database error:", adErr.message), json({ error: GENERIC_ERROR }, 500));
   if (!ad) return json({ error: "Ad not found" }, 404);
   if (ad.seller_id !== userId) return json({ error: "You do not own this ad" }, 403);
 
@@ -99,8 +99,11 @@ Deno.serve(async (req) => {
   try {
     revenue = await getTreasury(admin, "revenue", chainId);
   } catch (e) {
-    if (isTreasuryMissing(e)) return json({ error: (e as Error).message, configured: false }, 503);
-    return json({ error: (e as Error).message }, statusFromError(e));
+    if (isTreasuryMissing(e)) {
+        console.error("promote-checkout treasury not configured:", (e as Error).message);
+        return json({ error: publicMessage(503), configured: false, retryable: true }, 503);
+      }
+    return json(publicErrorBody(e, "promote-checkout"), statusFromError(e));
   }
 
   // Bind the proof to this user's own wallet so a stranger's transaction hash
@@ -146,7 +149,7 @@ Deno.serve(async (req) => {
   }).select("id, ends_at").single();
   if (insErr) {
     if (insErr.code === "23505") return json({ error: "This transaction was already used" }, 409);
-    return json({ error: insErr.message }, 500);
+    return (console.error("promote-checkout database error:", insErr.message), json({ error: GENERIC_ERROR }, 500));
   }
 
   // Flip the ad to featured. Service role bypasses the auth-uid trigger guard.
@@ -154,7 +157,7 @@ Deno.serve(async (req) => {
     featured: true,
     featured_until: endsAt.toISOString(),
   }).eq("id", adId);
-  if (updErr) return json({ error: updErr.message }, 500);
+  if (updErr) return (console.error("promote-checkout database error:", updErr.message), json({ error: GENERIC_ERROR }, 500));
 
   await writeLedger(admin, {
     kind: "promotion_fee",

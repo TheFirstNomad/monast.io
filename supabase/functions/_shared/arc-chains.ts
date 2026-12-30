@@ -36,6 +36,11 @@ export function arcMainnetRpc(): string {
   return env("ARC_MAINNET_RPC_URL") || "https://rpc.mainnet.arc.io";
 }
 
+/** Optional second mainnet RPC, tried when the first one fails. */
+export function arcMainnetRpcFallback(): string {
+  return env("ARC_MAINNET_RPC_URL_FALLBACK");
+}
+
 export function arcExplorer(chainId: number): string {
   return chainId === ARC_MAINNET_CHAIN_ID
     ? env("ARC_MAINNET_EXPLORER_URL") || "https://explorer.arc.io"

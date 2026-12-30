@@ -64,6 +64,7 @@ Deno.serve(async (req) => {
     chainId, txHash, expectedTo: treasury, expectedAmountUsdc: PRO_PRICE_USDC, expectedFrom: from,
     notBeforeMs: Date.now() - 60 * 60 * 1000,
   });
+  if (!check.ok && check.retryable) return json({ error: check.error, retryable: true }, 503);
   if (!check.ok) return json({ error: `payment verification failed: ${check.error}` }, 400);
 
   // One payment buys one paid feature: refuse a transfer already used to
