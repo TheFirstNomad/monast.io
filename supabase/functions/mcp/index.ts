@@ -165,7 +165,7 @@ async function runTool(name: string, args: any, agent: any, svc: any) {
     }
     case "get_ad": {
       const { data, error } = await svc.from("ads")
-        .select("*, seller:profiles!ads_seller_id_fkey(display_name, wallet_address, rating, total_ads)")
+        .select("*, seller:profiles!ads_seller_id_fkey(display_name, rating, total_ads)")
         .eq("id", String(args?.ad_id)).maybeSingle();
       if (error) return toolError(error.message);
       // Match the public RLS visibility rule: only published ads, unless the

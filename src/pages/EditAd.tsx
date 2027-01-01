@@ -141,12 +141,13 @@ const EditAd = () => {
         category: form.category,
         condition: physical ? form.condition : null,
         location: physical ? form.location : null,
-        images,
         attributes: Object.fromEntries(
           extraFields.map((f) => [f.key, (extras[f.key] || "").trim()]).filter(([, v]) => v),
         ),
       };
       if (!live) {
+        // Photos, like name and price, are frozen while an escrow is in progress.
+        patch["images"] = images;
         patch["title"] = form.title;
         if (!onchain) patch["price_usdc"] = Number(form.price);
       }

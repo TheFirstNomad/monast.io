@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     else if (method === "GET" && route.startsWith("/ads/")) {
       const id = route.slice(5);
       const { data, error } = await svc.from("ads")
-        .select("*, seller:profiles!ads_seller_id_fkey(display_name, wallet_address, rating, total_ads)")
+        .select("*, seller:profiles!ads_seller_id_fkey(display_name, rating, total_ads)")
         .eq("id", id).maybeSingle();
       // Enforce the same visibility rule as the public RLS policy: published
       // ads only, unless the caller's own user is the seller.

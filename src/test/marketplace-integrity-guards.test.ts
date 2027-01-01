@@ -56,6 +56,18 @@ describe("app code reads wallets only through the own-wallet lookup", () => {
   }
 });
 
+describe("review follow-ups", () => {
+  it("keeps the photo list unchanged during an open escrow", () => {
+    const pin = read("drizzle/migrations/0017_pin_listing_photos_during_escrow.sql");
+    expect(pin).toMatch(/public\.ad_has_open_escrow\(OLD\.id\) THEN\s+NEW\.images := OLD\.images;/);
+  });
+  for (const name of ["agent-api", "mcp"]) {
+    it(`${name} never returns a seller's wallet address`, () => {
+      expect(read(`supabase/functions/${name}/index.ts`)).not.toMatch(/profiles![^)]*wallet_address/);
+    });
+  }
+});
+
 describe("escrow-cancel", () => {
   it("refuses a second mark-delivered", () => {
     expect(cancel).toMatch(/if \(esc\.delivery_marked_at\)[\s\S]{0,120}409/);
