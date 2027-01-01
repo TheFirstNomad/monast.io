@@ -1,3 +1,4 @@
+import { fetchMyWalletAddresses } from "@/lib/myWallets";
 import { useEffect, useState } from "react";
 import { useNavigate } from "@/lib/router-compat";
 import { Layout } from "@/components/Layout";
@@ -35,11 +36,11 @@ const Settings = () => {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("display_name, bio, avatar_url, wallet_address, circle_wallet_address")
-        .eq("id", user.id)
-        .maybeSingle();
+      const [{ data: prof }, wallets] = await Promise.all([
+        supabase.from("profiles").select("display_name, bio, avatar_url").eq("id", user.id).maybeSingle(),
+        fetchMyWalletAddresses().catch(() => null),
+      ]);
+      const data = { ...prof, ...wallets };
       setDisplayName(data?.display_name ?? "");
       setBio(data?.bio ?? "");
       setAvatarUrl(data?.avatar_url ?? "");

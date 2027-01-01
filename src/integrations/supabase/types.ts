@@ -1209,6 +1209,7 @@ export type Database = {
     }
     Functions: {
       ad_has_open_escrow: { Args: { _ad_id: string }; Returns: boolean }
+      ad_photo_locked: { Args: { _name: string }; Returns: boolean }
       agent_rate_limit_hit: {
         Args: { _bucket: string; _endpoint: string; _limit: number }
         Returns: {
@@ -1264,6 +1265,13 @@ export type Database = {
         Returns: boolean
       }
       my_circle_user_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_wallet_addresses: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          circle_wallet_address: string
+          wallet_address: string
+        }[]
+      }
       owner_delete_ad: { Args: { _ad_id: string }; Returns: string }
       profile_is_visible: { Args: { _profile_id: string }; Returns: boolean }
       rate_limit_hit: { Args: { _bucket: string }; Returns: number }

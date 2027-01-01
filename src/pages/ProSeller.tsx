@@ -1,3 +1,4 @@
+import { fetchMyWalletAddresses } from "@/lib/myWallets";
 import { useState, useEffect } from "react";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -64,8 +65,9 @@ const ProSeller = () => {
   // Detect Circle wallet
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("circle_wallet_address").eq("id", user.id).maybeSingle()
-      .then(({ data }) => setCircleWallet(Boolean(data?.circle_wallet_address)));
+    fetchMyWalletAddresses()
+      .then((data) => setCircleWallet(Boolean(data.circle_wallet_address)))
+      .catch(() => setCircleWallet(false));
   }, [user]);
 
   // Activate subscription after payment confirmed

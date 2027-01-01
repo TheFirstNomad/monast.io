@@ -1,3 +1,4 @@
+import { fetchMyWalletAddresses } from "@/lib/myWallets";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -17,7 +18,9 @@ interface WalletLookup {
  */
 async function readWallet(userId: string): Promise<WalletLookup> {
   const [profile, wallets] = await Promise.all([
-    supabase.from("profiles").select("circle_wallet_address").eq("id", userId).maybeSingle(),
+    fetchMyWalletAddresses()
+      .then((data) => ({ data, error: null as unknown }))
+      .catch((error: unknown) => ({ data: null, error })),
     supabase
       .from("user_wallets")
       .select("address, circle_wallet_id")

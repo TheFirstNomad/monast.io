@@ -14,3 +14,5 @@
 - Pages and wallet providers are browser-only: route files load `src/pages/*` through `lazy` with the `import.meta.env.SSR ? SSR_STUB : import(...)` guard and providers live in `src/components/AppProviders.tsx`, because wallet SDKs cannot be bundled or run on the server.
 - Routing code imports `Link`, `useNavigate`, `useParams`, `useLocation` and `useSearchParams` from `@/lib/router-compat`, which keeps React Router calling conventions; a bare-string `navigate` on the TanStack import is a silent no-op.
 - Circle, viem and ox packages are pinned to exact versions in package.json so an install never changes wallet or signing behaviour unreviewed.
+- The browser reads wallet addresses only through the `my_wallet_addresses` database function (`src/lib/myWallets.ts`); the wallet columns on `profiles` are not selectable, so nobody can look up another person's address.
+- Moderator takedowns go through `moderateTakedown` (`src/lib/moderation.functions.ts`), which also moves the listing's photos to the private `removed-ad-photos` bucket; a direct status update would leave the photos public.

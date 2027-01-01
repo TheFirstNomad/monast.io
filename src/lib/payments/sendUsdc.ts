@@ -1,3 +1,4 @@
+import { fetchMyWalletAddresses } from "@/lib/myWallets";
 import { supabase } from "@/integrations/supabase/client";
 import { runCircleChallenge } from "@/lib/circle/client";
 import { getFunctionErrorMessage } from "@/lib/functionErrors";
@@ -13,11 +14,10 @@ export async function resolvePayingWallet(userId: string): Promise<{
   isCircleWallet: boolean;
   address: string | null;
 }> {
-  const { data } = await supabase
-    .from("profiles")
-    .select("wallet_address, circle_wallet_address")
-    .eq("id", userId)
-    .maybeSingle();
+  const { data: session } = await supabase.auth.getSession();
+  // Only the signed-in person's own wallets can be read.
+  if (session.session?.user.id !== userId) return { isCircleWallet: false, address: null };
+  const data = await fetchMyWalletAddresses().catch(() => null);
   if (data?.wallet_address) return { isCircleWallet: false, address: data.wallet_address };
   if (data?.circle_wallet_address) return { isCircleWallet: true, address: data.circle_wallet_address };
   return { isCircleWallet: false, address: null };

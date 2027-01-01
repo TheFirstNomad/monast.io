@@ -1,3 +1,4 @@
+import { fetchMyWalletAddresses } from "@/lib/myWallets";
 import { siweNonce } from "@/lib/siweNonce.functions";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { useAccount, useDisconnect, useSignMessage } from "wagmi";
@@ -157,11 +158,7 @@ export const WalletProvider = ({ children }: { children: ReactNode }) => {
         // session with SIWE - link the address to their profile once the
         // wallet proves control with a signature.
         if (data.session && !isSelfCustodyEmail(data.session.user.email)) {
-          const { data: prof } = await supabase
-            .from("profiles")
-            .select("wallet_address")
-            .eq("id", data.session.user.id)
-            .maybeSingle();
+          const prof = await fetchMyWalletAddresses().catch(() => null);
           if (!addressesEqual(prof?.wallet_address, normalizedAddress)) {
             try {
               await linkWalletToAccount(normalizedAddress, data.session.user.id, signMessageAsync);

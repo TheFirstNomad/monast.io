@@ -26,6 +26,9 @@ const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const ACTIONS = ["request", "approve", "decline", "mark_delivered"] as const;
 
+const isDeclined = (reason: string | null | undefined) =>
+  typeof reason === "string" && reason.startsWith("declined");
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
@@ -106,14 +109,21 @@ Deno.serve(async (req) => {
       if (esc.status !== "funded") {
         return json({ error: `Cannot mark delivered from status ${esc.status}` }, 400);
       }
+      if (esc.delivery_marked_at) {
+        return json({ error: "This order is already marked delivered" }, 409);
+      }
       const autoRelease = new Date(Date.now() + fees.deliveryWindowHours * 3600_000).toISOString();
       const { data: updated, error } = await admin
         .from("escrows")
         .update({ delivery_marked_at: now, auto_release_at: autoRelease })
         .eq("id", escrowId)
+        .eq("status", "funded")
+        .is("delivery_marked_at", null)
         .select("*")
-        .single();
+        .maybeSingle();
       if (error) throw error;
+      // Lost a race with another request: the first one already set the deadline.
+      if (!updated) return json({ error: "This order is already marked delivered" }, 409);
       await notify({
         userId: esc.buyer_id,
         kind: "escrow_delivered",
@@ -128,13 +138,21 @@ Deno.serve(async (req) => {
     if (!esc.cancel_requested_at) return json({ error: "No cancellation request to answer" }, 400);
 
     if (action === "decline") {
-      const { data: updated, error } = await admin
+      // One answer per request: a recorded decline cannot be replaced or re-sent.
+      if (isDeclined(esc.cancel_reason)) {
+        return json({ error: "This cancellation was already declined" }, 409);
+      }
+      let decline = admin
         .from("escrows")
         .update({ cancel_reason: reason ? `declined: ${reason}` : "declined by seller" })
         .eq("id", escrowId)
-        .select("*")
-        .single();
+        .eq("cancel_requested_at", esc.cancel_requested_at);
+      decline = esc.cancel_reason === null
+        ? decline.is("cancel_reason", null)
+        : decline.eq("cancel_reason", esc.cancel_reason);
+      const { data: updated, error } = await decline.select("*").maybeSingle();
       if (error) throw error;
+      if (!updated) return json({ error: "This cancellation was already declined" }, 409);
       await notify({
         userId: esc.buyer_id,
         kind: "escrow_cancel_declined",

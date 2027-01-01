@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useRoles } from "@/hooks/useRoles";
 import { useSeo } from "@/hooks/useSeo";
 import { toast } from "sonner";
+import { moderateTakedown } from "@/lib/moderation.functions";
 import { Link } from "@/lib/router-compat";
 import { Flag, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
 
@@ -72,15 +73,16 @@ const AdminReports = () => {
   const review = async (r: Report, status: Status, takedown = false) => {
     setBusy(r.id + status);
     if (takedown && r.target_type === "ad") {
-      const { error: adErr } = await supabase
-        .from("ads")
-        .update({ status: "removed" })
-        .eq("id", r.target_id);
-      if (adErr) {
+      const { data: sess } = await supabase.auth.getSession();
+      const result = await moderateTakedown({
+        data: { adId: r.target_id, accessToken: sess.session?.access_token ?? "" },
+      }).catch(() => ({ ok: false as const, error: "Please try again." }));
+      if (!result.ok) {
         setBusy(null);
-        toast.error(`Takedown failed: ${adErr.message}`);
+        toast.error(`Takedown failed: ${result.error}`);
         return;
       }
+      if (result.photosFailed > 0) toast.warning("Listing removed, but some photos could not be hidden.");
     }
     const { error } = await supabase
       .from("reports")

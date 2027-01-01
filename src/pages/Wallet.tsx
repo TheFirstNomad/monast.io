@@ -1,3 +1,4 @@
+import { fetchMyWalletAddresses } from "@/lib/myWallets";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useReadContract } from "wagmi";
@@ -38,11 +39,7 @@ const Wallet = () => {
     if (!user) return;
     let active = true;
     (async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("wallet_address, circle_wallet_address")
-        .eq("id", user.id)
-        .maybeSingle();
+      const data = await fetchMyWalletAddresses().catch(() => null);
       if (!active) return;
       if (data?.wallet_address) {
         setAddress(data.wallet_address);
